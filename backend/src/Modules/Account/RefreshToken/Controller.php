@@ -16,8 +16,12 @@ class Controller extends AbstractController {
     {
         $response = new Response();
 
-        $refreshTokenService->createRefreshToken($request, $response);
-        
+        try {
+            $refreshTokenService->createRefreshToken($request, $response);
+        } catch(\Exception $e) {
+            return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_UNAUTHORIZED);
+        }
+
         return $response;
     }
 

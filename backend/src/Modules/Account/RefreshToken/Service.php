@@ -6,17 +6,21 @@ use App\Modules\Account\RefreshToken\Repository;
 use App\Modules\Account\Service as AccountService;
 use DateTimeImmutable;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface as JWTManager;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 final class Service {
+    private const ROTATION_GRACE_SECONDS = 30;
+
     public function __construct(
 
-        private Repository $repo, 
+        private Repository $repo,
         private AccountService $accountService,
         private JWTManager $jwtManager,
+        #[Autowire('%lexik_jwt_authentication.token_ttl%')] private int $jwtTtl,
     ){}
 
     public function logUserOut(Request $request): true
@@ -29,7 +33,9 @@ final class Service {
 
         $currentRefreshToken = $this->retrieveRefreshToken($cookieRefreshToken);
 
-        $this->deleteOldToken($currentRefreshToken);
+        if($currentRefreshToken) {
+            $this->deleteOldToken($currentRefreshToken);
+        }
 
         return true;
     }
@@ -44,6 +50,19 @@ final class Service {
         $this->repo->remove($oldToken, true);
     }
 
+    /**
+     * Rotated tokens stay valid for a short grace period, so parallel requests
+     * that were sent with the same refresh token do not log the user out.
+     */
+    private function retireToken(RefreshToken $oldToken, DateTimeImmutable $now): void
+    {
+        $graceEnd = $now->modify(sprintf('+%d seconds', self::ROTATION_GRACE_SECONDS));
+
+        if($oldToken->expires > $graceEnd) {
+            $oldToken->expires = $graceEnd;
+            $this->repo->save($oldToken, true);
+        }
+    }
 
     public function createRefreshToken(Request $request, Response $response): string
     {
@@ -59,9 +78,17 @@ final class Service {
             throw new \Exception('Invalid refresh token');
         }
 
+        $now = new DateTimeImmutable();
+
+        if($currentRefreshToken->expires <= $now) {
+            $this->deleteOldToken($currentRefreshToken);
+
+            throw new \Exception('Refresh token expired');
+        }
+
         $token = $this->saveRefreshToken($currentRefreshToken->account->id);
 
-        $this->deleteOldToken($currentRefreshToken);
+        $this->retireToken($currentRefreshToken, $now);
 
         $this->setRefreshTokenInHttpOnlyCookie($response, $token);
 
@@ -112,6 +139,7 @@ final class Service {
                 ->withSecure(true)
                 ->withSameSite('lax')
                 ->withPath('/')
+                ->withExpires(new \DateTimeImmutable(sprintf('+%d seconds', $this->jwtTtl)))
         );
 
         return $response;
