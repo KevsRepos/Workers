@@ -50,6 +50,11 @@ final class Service {
         $this->repo->remove($oldToken, true);
     }
 
+    public function deleteExpiredTokens(string $accountId): void
+    {
+        $this->repo->deleteExpiredByAccountId($accountId);
+    }
+
     /**
      * Rotated tokens stay valid for a short grace period, so parallel requests
      * that were sent with the same refresh token do not log the user out.

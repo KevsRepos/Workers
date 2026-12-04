@@ -44,6 +44,18 @@ class Repository extends ServiceEntityRepository
         }
     }
 
+    public function deleteExpiredByAccountId(string $accountId): void
+    {
+        $this->createQueryBuilder('t')
+            ->delete()
+            ->where('IDENTITY(t.account) = :accountId')
+            ->andWhere('t.expires <= :now')
+            ->setParameter('accountId', $accountId, 'uuid')
+            ->setParameter('now', new \DateTimeImmutable())
+            ->getQuery()
+            ->execute();
+    }
+
     public function flush()
     {
         $this->getEntityManager()->flush();

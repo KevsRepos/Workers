@@ -22,6 +22,8 @@ class AuthenticationSuccessListener implements EventSubscriberInterface
     {
         $user = $event->getUser();
 
+        $this->service->deleteExpiredTokens($user->getUserIdentifier());
+
         $token = $this->service->saveRefreshToken($user->getUserIdentifier());
         
         $this->service->setRefreshTokenInHttpOnlyCookie($event->getResponse(), $token);
