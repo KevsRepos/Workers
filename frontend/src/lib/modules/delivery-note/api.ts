@@ -11,7 +11,7 @@ export const updateDeliveryNoteStatus = (id: string, status: number) =>
 
 export const updateDeliveryNoteProductQuantities = (
     id: string,
-    products: Array<{ id: string; quantity: number; productId: string }>,
+    products: Array<{ id: string; quantity: number | null; productId: string }>,
 ) => requestWorkers(`delivery-notes/${id}/products/quantities`, "PUT", { products });
 
 export const createReturnNote = (id: string, payload: object) =>
