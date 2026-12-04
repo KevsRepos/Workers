@@ -13,14 +13,14 @@ interface DeliveryNoteProductRow {
     };
 }
 
-let { deliveryNote, returnUnions } = $props<{
+let { deliveryNote, returnUnions }: {
     deliveryNote: {
         id: string;
         status: number;
         deliveryNoteProducts: DeliveryNoteProductRow[];
     };
     returnUnions: any[];
-}>();
+} = $props();
 
 let productQuantities = $state<Array<{ id: string; quantity: number; productId: string }>>([]);
 let productQuantitiesInitialized = $state(false);
@@ -91,13 +91,13 @@ const keypressHandler = (evt: KeyboardEvent) => {
 <table class="mt-4 table text-lg">
     <thead>
         <tr>
-            <th>Artikel</th>
-            <th class={{'flex items-center gap-2': true, 'justify-end': deliveryNote.status < 4, 'justify-center': deliveryNote.status >= 4}}>
-                Menge
+            <th class={{'w-min flex items-center gap-2': true}}>
                 <button onclick={toggleQuantityEditMode} class="cursor-pointer">
                     <Pen size="16" />
                 </button>
+                Menge
             </th>
+            <th>Artikel</th>
             {#if deliveryNote.status >= 4}
                 <th class="text-center!">Zurück</th>
                 <th class="text-center!">Gesamt</th>
@@ -144,8 +144,7 @@ const keypressHandler = (evt: KeyboardEvent) => {
         {:else}
             {#each deliveryNote.deliveryNoteProducts as item, index}
                 <tr>
-                    <td>{item.product.name}</td>
-                    <td class="text-right!">
+                    <td class="w-[10%]">
                         {#if !quantityEditMode}
                             {#if item.quantity}
                                 {item.quantity} Stk.
@@ -156,6 +155,7 @@ const keypressHandler = (evt: KeyboardEvent) => {
                             <input bind:this={quantityInputs[index]} bind:value={productQuantities[index].quantity} min="1" data-index={index} type="number" class="input" placeholder="Menge" onkeydown={jumpToNext} />
                         {/if}
                     </td>
+                    <td class="grow">{item.product.name}</td>
                 </tr>
             {/each}
         {/if}
@@ -163,5 +163,5 @@ const keypressHandler = (evt: KeyboardEvent) => {
 </table>
 
 {#if quantityEditMode}
-    <button class="mt-2 btn preset-filled-surface-950-50 float-right" onclick={() => saveQuantities()}>Mengen speichern</button>
+    <button class="mt-2 m-2 btn preset-filled-surface-950-50" onclick={() => saveQuantities()}>Mengen speichern</button>
 {/if}

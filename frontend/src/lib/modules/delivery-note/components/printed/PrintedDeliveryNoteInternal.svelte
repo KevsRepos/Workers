@@ -28,8 +28,8 @@ const { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
         <tbody>
             {#each deliveryNote.deliveryNoteProducts as product}
                 <tr class="border-gray-950">
+                    <td class="w-[10%]">{product.quantity} Stk.</td>
                     <td>{product.product.name}</td>
-                    <td class="text-right">{product.quantity} Stk.</td>
                 </tr>
             {/each}
         </tbody>
