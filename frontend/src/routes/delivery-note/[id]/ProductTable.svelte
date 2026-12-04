@@ -22,7 +22,7 @@ let { deliveryNote, returnUnions }: {
     returnUnions: any[];
 } = $props();
 
-let productQuantities = $state<Array<{ id: string; quantity: number; productId: string }>>([]);
+let productQuantities = $state<Array<{ id: string; quantity: number | null; productId: string }>>([]);
 let productQuantitiesInitialized = $state(false);
 
 $effect(() => {
@@ -32,7 +32,7 @@ $effect(() => {
 
     productQuantities = deliveryNote.deliveryNoteProducts.map((dnp: DeliveryNoteProductRow) => ({
         id: dnp.id,
-        quantity: dnp.quantity ?? 0,
+        quantity: dnp.quantity,
         productId: dnp.product.id,
     }));
 

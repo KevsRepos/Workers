@@ -13,7 +13,7 @@ let icons = {
 let Icon = $derived(icons[type]);
 </script>
 
-<div class="lg:max-w-[70vw] mx-auto mb-4 w-full px-2 py-5 card preset-filled-warning-950-50 flex items-start gap-2">
+<div class="lg:max-w-[70vw] mx-2 lg:mx-auto mb-4 lg:w-full px-2 py-5 card preset-filled-warning-950-50 flex items-start gap-2">
     <Icon />
     <div>
         <h3 class="text-lg font-bold leading-[initial]">{title}</h3>
