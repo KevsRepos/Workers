@@ -93,7 +93,7 @@ services:
       start_period: 10s
     depends_on:
       setup-migrate:
-        condition: service_started
+        condition: service_completed_successfully
       php:
         condition: service_healthy
     volumes:
@@ -110,8 +110,10 @@ services:
       - ./backend/.env
     command: /bin/sh -c "set -eux; until nc -z mariadb 3306; do echo 'waiting for mariadb...'; sleep 1; done; php bin/console doctrine:migrations:migrate --no-interaction; mkdir -p /var/www/migrate_state; touch /var/www/migrate_state/done"
     depends_on:
-      - mariadb
-      - php
+      mariadb:
+        condition: service_healthy
+      php:
+        condition: service_started
     restart: "no"
     volumes:
       - migrate_state:/var/www/migrate_state:rw
