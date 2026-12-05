@@ -31,4 +31,7 @@ class Product extends Entity {
 
     #[ORM\Column(nullable: true)]
     public ?int $quantityInCrate;
+
+    #[ORM\Column(enumType: ProductUnit::class)]
+    public ProductUnit $unit;
 }

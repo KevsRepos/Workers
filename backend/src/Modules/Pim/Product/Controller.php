@@ -36,26 +36,11 @@ class Controller extends AbstractController
     #[Route('/products/{id}', methods: ['GET'])]
     public function getProductById(string $id, Service $service): JsonResponse
     {
-        $product = $service->getById($id);
-        if (!$product) {
+        $response = $service->getById($id);
+
+        if (!$response) {
             return new JsonResponse(['error' => 'Product not found'], 404);
         }
-
-        $response = new ProductDetailResponseDto(
-            $product->id,
-            $product->name,
-            $product->salesPrice,
-            $product->sellable,
-            $product->rentable,
-            $product->quantityInCrate,
-            $product->deposit ? [
-                'id' => $product->deposit->id,
-                'singleAmount' => $product->deposit->singleAmount,
-                'crateAmount' => $product->deposit->crateAmount,
-            ] : null,
-            $product->createdAt,
-            $product->updatedAt
-        );
 
         return new JsonResponse($response);
     }

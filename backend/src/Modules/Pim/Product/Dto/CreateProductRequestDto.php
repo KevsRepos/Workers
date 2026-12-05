@@ -3,6 +3,7 @@
 namespace App\Modules\Pim\Product\Dto;
 
 use Symfony\Component\Validator\Constraints as Assert;
+use App\Modules\Pim\Product\ProductUnit;
 
 class CreateProductRequestDto
 {
@@ -27,4 +28,7 @@ class CreateProductRequestDto
     public bool $rentable = false;
 
     public ?int $quantityInCrate;
+
+    #[Assert\NotBlank]
+    public ProductUnit $unit;
 }

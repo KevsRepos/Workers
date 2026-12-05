@@ -46,7 +46,7 @@ let searchTimeout: ReturnType<typeof setTimeout>;
 
 let searchItems = $state([]);
 
-let currentProduct: { id: string; name: string } | null = $state(null);
+let currentProduct: { id: string; name: string; unit: number } | null = $state(null);
 
 let orderPresetPickerOpen = $state(false);
 
@@ -67,8 +67,8 @@ const searchProduct = async (event: Event) => {
     }, 300);
 }
 
-const selectProduct = (product: { id: string; name: string }) => {
-    addProductToDeliveryNote(deliveryNoteForm, product.id, null, product.name);
+const selectProduct = (product: { id: string; name: string; unit: number }) => {
+    addProductToDeliveryNote(deliveryNoteForm, product.id, null, product.name, product.unit);
     currentProduct = product;
     quantityInput?.focus();
 

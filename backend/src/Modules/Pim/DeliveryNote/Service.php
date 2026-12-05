@@ -8,11 +8,17 @@ use App\Modules\Pim\DeliveryNote\Dto\CreateReturnNoteRequestDto;
 use App\Modules\Pim\DeliveryNote\Dto\CreateDeliveryNoteRequestDto;
 use App\Modules\Pim\DeliveryNote\Dto\UpdateDeliveryNoteRequestDto;
 use App\Modules\Pim\DeliveryNote\Dto\DeliveryNoteProductsQuantitiesDto;
+use App\Modules\Pim\DeliveryNote\Dto\DeliveryNoteProductResponseDto;
+use App\Modules\Pim\DeliveryNote\Dto\DeliveryNoteResponseDto;
 use App\Modules\Pim\DeliveryNote\Repository;
 use App\Lib\Success;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use App\Modules\Customer\Customer;
 use App\Modules\Customer\Service as CustomerService;
+use App\Modules\Customer\Address\CustomerAddress;
+use App\Modules\Customer\Address\Dto\AddressResponseDto;
 use App\Modules\Customer\Address\Service as CustomerAddressService;
+use App\Modules\Pim\Product\Service as ProductService;
 use App\Modules\Pim\ProductUnion\ProductUnionProduct;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -22,20 +28,26 @@ final class Service {
         private Factory $factory,
         private CustomerService $customerService,
         private CustomerAddressService $customerAddressService,
+        private ProductService $productService,
         private EntityManagerInterface $em,
     ) {}
 
-    public function getById(string $id): ?DeliveryNote
+    public function getById(string $id): ?DeliveryNoteResponseDto
     {
-        return $this->repo->findById($id);
+        $deliveryNote = $this->repo->findById($id);
+
+        return $deliveryNote ? $this->createResponse($deliveryNote) : null;
     }
 
     /**
-     * @return DeliveryNote[]
+     * @return DeliveryNoteResponseDto[]
      */
     public function listByStatus(int $status): array
     {
-        return $this->repo->findByStatus(DeliveryNoteStatus::from($status));
+        return array_map(
+            fn(DeliveryNote $deliveryNote): DeliveryNoteResponseDto => $this->createResponse($deliveryNote),
+            $this->repo->findByStatus(DeliveryNoteStatus::from($status)),
+        );
     }
 
     public function save(CreateDeliveryNoteRequestDto $data): Error|Success
@@ -251,6 +263,8 @@ final class Service {
 
         foreach ($deliveryNote->deliveryNoteProducts as $dnp) {
             $productId = $dnp->product->id;
+            $product = $this->productService->createProductResponse($dnp->product);
+            $returnNoteEntry = $this->createReturnNoteEntryResponse($dnp->returnNoteEntry);
 
             if (isset($productUnionMap[$productId])) {
                 $union = $productUnionMap[$productId];
@@ -259,33 +273,95 @@ final class Service {
                         'name' => $union->name,
                         'isUnion' => true,
                         'quantity' => 0,
-                        'rentable' => $dnp->product->rentable,
-                        'quantityInCrate' => $dnp->product->quantityInCrate,
-                        'deposit' => $dnp->product->deposit,
+                        'unit' => $product->unit,
+                        'rentable' => $product->rentable,
+                        'quantityInCrate' => $product->quantityInCrate,
+                        'deposit' => $product->deposit,
                         'deliveryNoteProductIds' => [],
-                        'returnNoteEntry' => $dnp->returnNoteEntry,
+                        'returnNoteEntry' => $returnNoteEntry,
                     ];
                 }
                 $unionEntries[$union->id]['quantity'] += $dnp->quantity;
                 $unionEntries[$union->id]['deliveryNoteProductIds'][] = $dnp->id;
             } else {
                 $standalone[] = [
-                    'name' => $dnp->product->name,
+                    'name' => $product->name,
                     'isUnion' => false,
                     'quantity' => $dnp->quantity,
-                    'rentable' => $dnp->product->rentable,
-                    'quantityInCrate' => $dnp->product->quantityInCrate,
-                    'deposit' => $dnp->product->deposit,
+                    'unit' => $product->unit,
+                    'rentable' => $product->rentable,
+                    'quantityInCrate' => $product->quantityInCrate,
+                    'deposit' => $product->deposit,
                     'deliveryNoteProductIds' => [$dnp->id],
-                    'returnNoteEntry' => $dnp->returnNoteEntry,
+                    'returnNoteEntry' => $returnNoteEntry,
                 ];
             }
         }
 
         return [
-            'deliveryNote' => $deliveryNote,
+            'deliveryNote' => $this->createResponse($deliveryNote),
             'returnUnions' => array_merge(array_values($unionEntries), $standalone),
         ];
+    }
+
+    private function createResponse(DeliveryNote $deliveryNote): DeliveryNoteResponseDto
+    {
+        $customer = $deliveryNote->customer;
+
+        return new DeliveryNoteResponseDto(
+            $deliveryNote->id,
+            $this->customerService->createCustomerResponse($customer),
+            $deliveryNote->deliveryDate,
+            $deliveryNote->pickupDate,
+            $deliveryNote->delivery,
+            $deliveryNote->status,
+            $deliveryNote->shortDescription,
+            $deliveryNote->privateDescription,
+            $deliveryNote->assignment,
+            $this->createAddressResponse($deliveryNote->shippingAddress, $customer),
+            $this->createAddressResponse($deliveryNote->billingAddress, $customer),
+            $deliveryNote->adultGuests,
+            $deliveryNote->childGuests,
+            $deliveryNote->callBefore,
+            array_values(array_map(
+                fn(DeliveryNoteProduct $dnp): DeliveryNoteProductResponseDto => new DeliveryNoteProductResponseDto(
+                    $dnp->id,
+                    $dnp->quantity,
+                    $this->productService->createProductResponse($dnp->product),
+                    $this->createReturnNoteEntryResponse($dnp->returnNoteEntry),
+                ),
+                $deliveryNote->deliveryNoteProducts->toArray(),
+            )),
+        );
+    }
+
+    private function createAddressResponse(?CustomerAddress $address, Customer $customer): ?AddressResponseDto
+    {
+        if (!$address) {
+            return null;
+        }
+
+        return new AddressResponseDto(
+            $address->id,
+            $address->street,
+            $address->houseNumber,
+            $address->postalCode,
+            $address->city,
+            $address->country,
+            $address->id === $customer->defaultShippingAddress?->id,
+            $address->id === $customer->defaultBillingAddress?->id,
+        );
+    }
+
+    private function createReturnNoteEntryResponse(?ReturnNoteEntry $entry): ?array
+    {
+        return $entry ? [
+            'id' => $entry->id,
+            'returnedTotal' => $entry->returnedTotal,
+            'returnedTotalBottles' => $entry->returnedTotalBottles,
+            'returnedFull' => $entry->returnedFull,
+            'returnedFullBottles' => $entry->returnedFullBottles,
+        ] : null;
     }
 
     function updateProductQuantities(string $deliveryNoteId, DeliveryNoteProductsQuantitiesDto $dto): Error|Success

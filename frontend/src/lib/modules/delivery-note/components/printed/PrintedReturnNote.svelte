@@ -1,6 +1,7 @@
 <script lang="ts">
 import { formatDate } from "$lib/functions/formatDate";
 import type { DeliveryNote, ReturnUnion } from "$lib/modules/delivery-note/model/DeliveryNote";
+import { productUnits } from "$lib/modules/product/model/Product";
 
 const { deliveryNote, returnUnions }: { deliveryNote: DeliveryNote, returnUnions: ReturnUnion[] } = $props();
 </script>
@@ -31,11 +32,11 @@ const { deliveryNote, returnUnions }: { deliveryNote: DeliveryNote, returnUnions
                     <td>
                         {union.name}
                     </td>
-                    <td class="text-center!">{union.quantity} Stk.</td>
+                    <td class="text-center!">{#if union.quantity}{union.quantity} {productUnits.get(union.unit)}{/if}</td>
 
                     <td class="text-center!">
                         {#if union.returnNoteEntry?.returnedFull}
-                            {union.returnNoteEntry.returnedFull} Stk.
+                            {union.returnNoteEntry.returnedFull} {productUnits.get(union.unit)}
                         {/if}
                         {#if union.returnNoteEntry?.returnedFullBottles}
                             <br />{union.returnNoteEntry.returnedFullBottles} Fl.
@@ -46,7 +47,7 @@ const { deliveryNote, returnUnions }: { deliveryNote: DeliveryNote, returnUnions
                             {#if union.deposit}
                                 {union.returnNoteEntry.returnedTotal} * {(((union.deposit.crateAmount || 0) + (union.deposit.singleAmount * (union.quantityInCrate || 0))) / 100).toFixed(2)}€
                             {:else}
-                                {union.returnNoteEntry.returnedTotal} Stk.
+                                {union.returnNoteEntry.returnedTotal} {productUnits.get(union.unit)}
                             {/if}
                         {:else}
                             -

@@ -1,6 +1,9 @@
 <script lang="ts">
+import { productUnits } from "$lib/modules/product/model/Product";
+import type { DeliveryNoteForm } from "$lib/modules/delivery-note/state/DeliveryNoteForm.svelte";
+
 let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsValid, formatDate }: {
-    deliveryNoteForm: any;
+    deliveryNoteForm: DeliveryNoteForm;
     step: number;
     saveDeliveryNote: () => void;
     deliveryNoteIsValid: boolean;
@@ -50,7 +53,7 @@ let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsVali
         <ul>
             {#each deliveryNoteForm.products as product}
                 {#if product.quantity}
-                    <li>{product.name} - {product.quantity} Stk.</li>
+                    <li>{product.name} - {product.quantity} {productUnits.get(product.unit)}</li>
                 {:else}
                     <li>{product.name} - <span class="badge preset-tonal-surface">Keine Menge</span></li>
                 {/if}

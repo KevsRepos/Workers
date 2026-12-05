@@ -14,7 +14,7 @@ const addPreset = (preset: Preset) => {
     const products = preset.items.map(item => item.product);
 
     for (const product of products) {
-        addProductToDeliveryNote(deliveryNote, product.id, null, product.name);
+        addProductToDeliveryNote(deliveryNote, product.id, null, product.name, product.unit);
     }
 
     open = false;

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Pim\Product\Dto;
 
+use App\Modules\Pim\Product\ProductUnit;
 use DateTimeImmutable;
 
 readonly final class ProductDetailResponseDto
@@ -14,6 +15,7 @@ readonly final class ProductDetailResponseDto
         public bool $rentable,
         public ?int $quantityInCrate,
         public ?array $deposit,
+        public ProductUnit $unit,
         public DateTimeImmutable $createdAt,
         public ?DateTimeImmutable $updatedAt
     ){}

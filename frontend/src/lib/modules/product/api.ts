@@ -7,6 +7,7 @@ export interface ProductInput {
     rentable: boolean;
     depositId: string | null;
     quantityInCrate: number | null;
+    unit: number;
 }
 
 export const searchProducts = (query: string) =>

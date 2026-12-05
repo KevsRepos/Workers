@@ -2,7 +2,7 @@
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
 import ProductForm from "$lib/modules/product/components/ProductForm.svelte";
 import { updateProduct } from "$lib/modules/product/api";
-import type { Product } from "$lib/modules/product/model/Product.d.ts";
+import type { Product } from "$lib/modules/product/model/Product";
 import type { Deposit } from "$lib/modules/product/model/Deposit.d.ts";
 
 let { data }: { data: { product: Product; deposits: Deposit[] } } = $props();
@@ -14,6 +14,7 @@ let rentable = $state(data.product.rentable);
 let hasCrate = $state(data.product.quantityInCrate !== null);
 let quantityInCrate = $state(data.product.quantityInCrate ?? 1);
 let depositId = $state(data.product.deposit?.id ?? '');
+let productUnit = $state(data.product.unit);
 
 let saving = $state(false);
 let error = $state('');
@@ -31,7 +32,8 @@ async function handleSave() {
             sellable,
             rentable,
             depositId: depositId || null,
-            quantityInCrate: hasCrate ? Number(quantityInCrate) : null
+            quantityInCrate: hasCrate ? Number(quantityInCrate) : null,
+            unit: Number(productUnit)
         });
         success = 'Gespeichert';
     } catch (e: any) {
@@ -53,6 +55,7 @@ async function handleSave() {
     bind:quantityInCrate
     bind:depositId
     deposits={data.deposits}
+    bind:productUnit
     onSave={handleSave}
     {saving}
     {error}

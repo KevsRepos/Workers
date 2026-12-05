@@ -2,7 +2,8 @@
 
 namespace App\Modules\Pim\Product;
 
-use DateTimeImmutable;
+use App\Modules\Pim\Product\ProductUnit;
+
 use Doctrine\ORM\EntityManagerInterface;
 use App\Modules\Pim\Deposit\Deposit;
 
@@ -18,7 +19,8 @@ class Factory {
         // bool $bundable = false,
         bool $sellable = false,
         bool $rentable = false,
-        ?int $quantityInCrate = null
+        ?int $quantityInCrate = null,
+        ProductUnit $unit
     ): Product {
         $product = new Product();
         $product->name = $name;
@@ -33,7 +35,7 @@ class Factory {
         $product->sellable = $sellable;
         $product->rentable = $rentable;
         $product->quantityInCrate = $quantityInCrate;
-        
+        $product->unit = $unit;
         return $product;
     }
 }

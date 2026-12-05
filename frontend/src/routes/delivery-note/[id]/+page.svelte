@@ -109,10 +109,10 @@ const printReturnNote = async () => {
                     </div>
                 {/if}
 
-                {#if data.deliveryNote.customer.phone}
+                {#if data.deliveryNote.customer.phoneNumber}
                     <div class="flex items-center gap-2">
                         <Phone size="20"/>
-                        <a class="underline" href="tel:{data.deliveryNote.customer.phone}">{data.deliveryNote.customer.phone}</a>
+                        <a class="underline" href="tel:{data.deliveryNote.customer.phoneNumber}">{data.deliveryNote.customer.phoneNumber}</a>
                     </div>
                 {/if}
 

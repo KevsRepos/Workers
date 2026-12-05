@@ -2,6 +2,7 @@
 import { formatDate } from "$lib/functions/formatDate";
 import type { DeliveryNote } from "$lib/modules/delivery-note/model/DeliveryNote";
 import { company } from '$lib/config/company.js';
+import { productUnits } from "$lib/modules/product/model/Product";
 
 let { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
 
@@ -59,15 +60,19 @@ $inspect(deliveryNote);
     <table class="table">
         <thead>
             <tr class="font-bold">
+                <th class="font-bold">Menge</th>
                 <th class="font-bold">Artikel</th>
-                <th class="font-bold text-right!">Menge</th>
             </tr>
         </thead>
         <tbody>
             {#each deliveryNote.deliveryNoteProducts as product}
                 <tr class="border-gray-950">
+                    <td class="w-[10%]">
+                        {#if product.quantity}
+                            {product.quantity} {productUnits.get(product.product.unit)}
+                        {/if}
+                    </td>
                     <td>{product.product.name}</td>
-                    <td class="text-right">{product.quantity} Stk.</td>
                 </tr>
             {/each}
         </tbody>

@@ -1,5 +1,6 @@
 import type { Product } from "$lib/modules/product/model/Product";
 import type { Deposit } from "$lib/modules/product/model/Deposit";
+import type { Customer } from "$lib/modules/customer/model/types";
 
 interface Address {
     street: string;
@@ -9,7 +10,7 @@ interface Address {
 }
 
 export interface DeliveryNote {
-    id: number;
+    id: string;
     deliveryDate: string; // ISO date string
     delivery: boolean;
     displayName: string;
@@ -22,10 +23,8 @@ export interface DeliveryNote {
 }
 
 export interface DeliveryNoteProduct {
-    id: number;
-    productId: number;
-    name: string;
-    quantity: number;
+    id: string;
+    quantity: number | null;
     product: Product;
     returnNoteEntry: ReturnNoteEntry | null;
 }
@@ -42,6 +41,7 @@ export interface ReturnUnion {
     name: string;
     isUnion: boolean;
     quantity: number;
+    unit: number;
     rentable: boolean;
     quantityInCrate: number | null;
     deposit: Deposit | null;

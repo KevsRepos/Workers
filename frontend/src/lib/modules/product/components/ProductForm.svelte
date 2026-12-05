@@ -1,19 +1,21 @@
 <script lang="ts">
 import { centToEuro } from "$lib/functions/helpers";
 import type { Deposit } from "$lib/modules/product/model/Deposit.d.ts";
+import { productUnits } from "../model/Product";
 
-let { 
-    name = $bindable(), 
-    salesPrice = $bindable(), 
-    sellable = $bindable(), 
-    rentable = $bindable(), 
-    hasCrate = $bindable(), 
-    quantityInCrate = $bindable(), 
-    depositId = $bindable(), 
-    deposits, onSave, 
-    saving = false, 
-    error = '', 
-    success = '' 
+let {
+    name = $bindable(),
+    salesPrice = $bindable(),
+    sellable = $bindable(),
+    rentable = $bindable(),
+    hasCrate = $bindable(),
+    quantityInCrate = $bindable(),
+    depositId = $bindable(),
+    productUnit = $bindable(),
+    deposits, onSave,
+    saving = false,
+    error = '',
+    success = ''
 }: {
     name: string;
     salesPrice: number | string;
@@ -23,6 +25,7 @@ let {
     quantityInCrate: number;
     depositId: string;
     deposits: Deposit[];
+    productUnit: number;
     onSave: () => void;
     saving?: boolean;
     error?: string;
@@ -70,6 +73,17 @@ const setType = (type: 'sellable' | 'rentable') => {
             <span class="label-text">Leihbar</span>
         </label>
     </div>
+
+    <label class="label">
+        <span class="label-text">Mengeneinheit</span>
+        <select class="select p-2" bind:value={productUnit}>
+            {#each productUnits as productUnit}
+                <option value={productUnit[0]} selected={productUnit[0] === 0}>
+                    {productUnit[0] === 0 ? 'Keine Mengeneinheit anzeigen' : productUnit[1]}
+                </option>
+            {/each}
+        </select>
+    </label>
 
     <label class="label">
         <span class="label-text">Pfand</span>

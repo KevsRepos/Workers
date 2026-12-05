@@ -78,6 +78,7 @@ interface ApiDeliveryNoteProduct {
     product?: {
         id: string;
         name: string;
+        unit: number;
     } | null;
 }
 
@@ -133,6 +134,7 @@ const cloneProducts = (products: DeliveryNoteProductDto[]): DeliveryNoteProductD
     productId: product.productId,
     quantity: product.quantity,
     name: product.name,
+    unit: product.unit,
 }));
 
 const createStateBase = (state: DeliveryNoteFormState) => {
@@ -207,6 +209,7 @@ const parseProductsFromDraft = (value: unknown): DeliveryNoteProductDto[] => {
             productId: parseStringOrFallback(product.productId, ""),
             quantity: typeof product.quantity === "number" || product.quantity === null ? product.quantity : null,
             name: parseStringOrFallback(product.name, ""),
+            unit: typeof product.unit === "number" ? product.unit : 0,
         }))
         .filter((product) => product.productId.length > 0);
 };
@@ -286,6 +289,7 @@ const apiDeliveryNoteToState = (data: ApiDeliveryNoteForEdit): DeliveryNoteFormS
             productId: product.product?.id ?? "",
             quantity: product.quantity,
             name: product.product?.name ?? "",
+            unit: product.product?.unit ?? 0,
         })),
     shortDescription: data.shortDescription ?? "",
     privateDescription: data.privateDescription ?? "",

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { formatDate } from "$lib/functions/formatDate";
 import type { DeliveryNote } from "$lib/modules/delivery-note/model/DeliveryNote";
+import { productUnits } from "$lib/modules/product/model/Product";
 
 const { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
 </script>
@@ -28,7 +29,11 @@ const { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
         <tbody>
             {#each deliveryNote.deliveryNoteProducts as product}
                 <tr class="border-gray-950">
-                    <td class="w-[10%]">{product.quantity} Stk.</td>
+                    <td class="w-[10%]">
+                        {#if product.quantity}
+                            {product.quantity} {productUnits.get(product.product.unit)}
+                        {/if}
+                    </td>
                     <td>{product.product.name}</td>
                 </tr>
             {/each}

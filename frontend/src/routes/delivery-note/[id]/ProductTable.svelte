@@ -1,25 +1,14 @@
 <script lang="ts">
+import type { DeliveryNote, DeliveryNoteProduct, ReturnUnion } from "$lib/modules/delivery-note/model/DeliveryNote";
 import { invalidate } from "$app/navigation";
 import { updateDeliveryNoteProductQuantities } from "$lib/modules/delivery-note/api";
+import { productUnits } from "$lib/modules/product/model/Product";
 import { Pen } from "@lucide/svelte";
 import { tick } from "svelte";
 
-interface DeliveryNoteProductRow {
-    id: string;
-    quantity: number | null;
-    product: {
-        id: string;
-        name: string;
-    };
-}
-
 let { deliveryNote, returnUnions }: {
-    deliveryNote: {
-        id: string;
-        status: number;
-        deliveryNoteProducts: DeliveryNoteProductRow[];
-    };
-    returnUnions: any[];
+    deliveryNote: DeliveryNote;
+    returnUnions: ReturnUnion[];
 } = $props();
 
 let productQuantities = $state<Array<{ id: string; quantity: number | null; productId: string }>>([]);
@@ -30,7 +19,7 @@ $effect(() => {
         return;
     }
 
-    productQuantities = deliveryNote.deliveryNoteProducts.map((dnp: DeliveryNoteProductRow) => ({
+    productQuantities = deliveryNote.deliveryNoteProducts.map((dnp: DeliveryNoteProduct) => ({
         id: dnp.id,
         quantity: dnp.quantity,
         productId: dnp.product.id,
@@ -114,10 +103,10 @@ const keypressHandler = (evt: KeyboardEvent) => {
                             <span class="text-surface-500 text-sm">(Zusammengefasste Einheit)</span>
                         {/if}
                     </td>
-                    <td class="text-center!">{union.quantity} Stk.</td>
+                    <td class="text-center!">{#if union.quantity}{union.quantity} {productUnits.get(union.unit)}{/if}</td>
                     <td class="text-center!">
                         {#if union.returnNoteEntry?.returnedFull}
-                            {union.returnNoteEntry.returnedFull} Stk.
+                            {union.returnNoteEntry.returnedFull} {productUnits.get(union.unit)}
                         {/if}
                         {#if union.returnNoteEntry?.returnedFullBottles}
                             <br />{union.returnNoteEntry.returnedFullBottles} Fl.
@@ -128,7 +117,7 @@ const keypressHandler = (evt: KeyboardEvent) => {
                             {#if union.deposit}
                                 {union.returnNoteEntry.returnedTotal} * {(((union.deposit.crateAmount || 0) + (union.deposit.singleAmount * (union.quantityInCrate || 0))) / 100).toFixed(2)}€
                             {:else}
-                                {union.returnNoteEntry.returnedTotal} Stk.
+                                {union.returnNoteEntry.returnedTotal} {productUnits.get(union.unit)}
                             {/if}
                         {/if}
                         {#if union.returnNoteEntry?.returnedTotalBottles}
@@ -147,7 +136,7 @@ const keypressHandler = (evt: KeyboardEvent) => {
                     <td class="w-[10%]">
                         {#if !quantityEditMode}
                             {#if item.quantity}
-                                {item.quantity} Stk.
+                                {item.quantity} {productUnits.get(item.product.unit)}
                             {:else}
                                 <span class="badge preset-tonal-warning">Keine Menge</span>
                             {/if}

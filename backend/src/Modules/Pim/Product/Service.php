@@ -7,6 +7,7 @@ use Exception;
 use App\Modules\Pim\Product\Dto\CreateProductRequestDto;
 use App\Modules\Pim\Product\Dto\UpdateProductRequestDto;
 use App\Modules\Pim\Product\Dto\ProductResponseDto;
+use App\Modules\Pim\Product\Dto\ProductDetailResponseDto;
 use App\Modules\Pim\Product\Repository;
 use App\Modules\Pim\Product\Product;
 use App\Lib\Success;
@@ -30,7 +31,8 @@ final class Service {
             // $data->bundable,
             $data->sellable,
             $data->rentable,
-            $data->quantityInCrate
+            $data->quantityInCrate,
+            $data->unit
         );
 
         try {
@@ -49,9 +51,35 @@ final class Service {
         return $this->repo->search($query);
     }
 
-    public function getById(string $id): ?Product
+    public function getById(string $id): ?ProductDetailResponseDto
     {
-        return $this->repo->findById($id);
+        $product = $this->repo->findById($id);
+
+        if (!$product) {
+            return null;
+        }
+
+        return $this->createProductResponse($product);
+    }
+
+    public function createProductResponse(Product $product): ProductDetailResponseDto
+    {
+        return new ProductDetailResponseDto(
+            $product->id,
+            $product->name,
+            $product->salesPrice,
+            $product->sellable,
+            $product->rentable,
+            $product->quantityInCrate,
+            $product->deposit ? [
+                'id' => $product->deposit->id,
+                'singleAmount' => $product->deposit->singleAmount,
+                'crateAmount' => $product->deposit->crateAmount,
+            ] : null,
+            $product->unit,
+            $product->createdAt,
+            $product->updatedAt
+        );
     }
 
     public function update(string $id, UpdateProductRequestDto $data): Error|Success
@@ -69,6 +97,8 @@ final class Service {
         $product->deposit = $data->depositId
             ? $this->em->getRepository(\App\Modules\Pim\Deposit\Deposit::class)->find($data->depositId)
             : null;
+
+        $product->unit = $data->unit;
 
         try {
             $this->repo->save($product, true);

@@ -9,13 +9,14 @@ const addProductToDeliveryNote = (
     productId: string,
     quantity: number | null,
     name: string,
+    unit: number,
 ): void => {
     const existing = form.products.find((product) => product.productId === productId);
     if (existing) {
         return;
     }
 
-    form.products.push({ productId, quantity, name });
+    form.products.push({ productId, quantity, name, unit });
 };
 
 const updateDeliveryNoteProductQuantity = (
