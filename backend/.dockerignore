@@ -2,3 +2,5 @@
 .env.*
 !.env.example
 config/jwt/*.pem
+migrations/*
+!migrations/.gitkeep

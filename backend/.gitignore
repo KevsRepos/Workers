@@ -14,3 +14,6 @@
 ###< lexik/jwt-authentication-bundle ###
 
 /certs/*
+
+/migrations/*
+!/migrations/.gitkeep

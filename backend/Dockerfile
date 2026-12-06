@@ -49,7 +49,7 @@ RUN echo '--- JWT: config directory contents (after mkdir/chown) ---' \
  && echo "www-data groups: $(id -Gn www-data 2>/dev/null || echo 'n/a')"
 
 # Create var dirs and set permissions at build time
-RUN mkdir -p var/cache var/log var/sessions \
+RUN mkdir -p var/cache var/log var/sessions migrations \
  && chown -R www-data:www-data var \
  && chmod -R 775 var
 
