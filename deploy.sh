@@ -20,7 +20,7 @@ readonly KEEP_BACKUPS=10
 readonly HEALTH_TIMEOUT=120
 readonly DRAIN_SECONDS=12
 readonly STOP_TIMEOUT=35
-readonly CHECK_DB="migrate_check"
+readonly SCRATCH_CONTAINER="workers-migrate-check"
 readonly LOCK_FILE="/tmp/workers-deploy.lock"
 readonly REQUIRED_FILES=(.env backend/.env frontend/static/img/logo.png frontend/src/lib/config/company.js)
 readonly CORE_SERVICES=(mariadb php node nginx)
@@ -28,6 +28,11 @@ readonly MIN_FREE_MEMORY_MB="${MIN_FREE_MEMORY_MB:-1000}"
 
 DO_CHECK=1
 LAST_BACKUP=""
+DB_USER=""
+DB_PASSWORD=""
+DB_HOST=""
+DB_PORT=""
+DB_NAME=""
 
 log() { printf '\033[1;34m[deploy]\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m[deploy] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -36,6 +41,7 @@ trap 'on_exit $?' EXIT
 
 # Safety net: whatever failed, never leave the stack with stopped core services.
 on_exit() {
+  docker rm -f "$SCRATCH_CONTAINER" >/dev/null 2>&1 || true
   [ "$1" -eq 0 ] || ensure_core_services_running || true
 }
 
@@ -177,43 +183,70 @@ rollout() {
   log "$service: switched over"
 }
 
-mariadb_root() {
-  $COMPOSE exec -T mariadb sh -c 'exec mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" "$@"' sh "$@"
+urldecode() { printf '%b' "${1//%/\\x}"; }
+
+# Reads the credentials of the app's own DB user from the DATABASE_URL the containers really use.
+# The root password from the compose env does not necessarily match the one the data volume was initialised with.
+load_db_credentials() {
+  local url re='^mysql://([^:]+):([^@]*)@([^:/]+):?([0-9]*)/([^?]+)'
+  url=$($COMPOSE run --rm --no-deps -T setup-migrate sh -c 'printf "%s" "$DATABASE_URL"')
+  [[ $url =~ $re ]] || die "Cannot parse DATABASE_URL"
+  DB_USER=$(urldecode "${BASH_REMATCH[1]}")
+  DB_PASSWORD=$(urldecode "${BASH_REMATCH[2]}")
+  DB_HOST=${BASH_REMATCH[3]}
+  DB_PORT=${BASH_REMATCH[4]:-3306}
+  DB_NAME=${BASH_REMATCH[5]}
+}
+
+mariadb_network() {
+  docker inspect -f '{{range $n, $v := .NetworkSettings.Networks}}{{$n}}{{end}}' "$($COMPOSE ps -q mariadb)"
+}
+
+mariadb_image() {
+  docker inspect -f '{{.Config.Image}}' "$($COMPOSE ps -q mariadb)"
 }
 
 backup_db() {
   mkdir -p "$BACKUP_DIR"
   LAST_BACKUP="$BACKUP_DIR/db-$(date +%Y%m%d-%H%M%S).sql.gz"
   log "DB backup to $LAST_BACKUP"
-  $COMPOSE exec -T mariadb sh -c 'exec mariadb-dump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --triggers db' \
+  load_db_credentials
+  docker run --rm --network "$(mariadb_network)" -e MYSQL_PWD="$DB_PASSWORD" "$(mariadb_image)" \
+    mariadb-dump -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" --single-transaction --triggers "$DB_NAME" \
     | gzip > "$LAST_BACKUP" || { rm -f "$LAST_BACKUP"; die "DB backup failed"; }
   ls -1t "$BACKUP_DIR"/db-*.sql.gz | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f
 }
 
 # The only real dry run: MariaDB DDL is not transactional and "--dry-run" executes no SQL.
-# So we load a copy of the production DB into a scratch database and run the new image's migrations there.
+# So we load the dump into a throwaway MariaDB container and run the new image's migrations there.
+# The production DB is only read (by the dump) and never needs elevated privileges.
 check_migrations() {
-  local dump=$1 status=0
-  log "Migration dry run against a copy of the production DB"
+  local dump=$1 status=0 network image id
+  network=$(mariadb_network)
+  image=$(mariadb_image)
+  log "Migration dry run against a copy of the production DB (scratch MariaDB container)"
 
-  mariadb_root <<SQL
-DROP DATABASE IF EXISTS $CHECK_DB;
-CREATE DATABASE $CHECK_DB;
-GRANT ALL PRIVILEGES ON $CHECK_DB.* TO 'db'@'%';
-SQL
-  gunzip -c "$dump" | mariadb_root "$CHECK_DB"
+  docker rm -f "$SCRATCH_CONTAINER" >/dev/null 2>&1 || true
+  docker run -d --name "$SCRATCH_CONTAINER" --network "$network" --memory 512m \
+    -e MARIADB_ROOT_PASSWORD=scratch -e MARIADB_DATABASE=db -e MARIADB_USER=db -e MARIADB_PASSWORD=scratch \
+    --health-cmd 'healthcheck.sh --connect --innodb_initialized' --health-interval 3s --health-retries 60 \
+    "$image" --innodb-buffer-pool-size=64M >/dev/null
+  id=$(docker inspect -f '{{.Id}}' "$SCRATCH_CONTAINER")
 
-  $COMPOSE run --rm --no-deps -T setup-migrate sh -c '
-    export DATABASE_URL=$(printf "%s" "$DATABASE_URL" | sed "s#/db?#/'"$CHECK_DB"'?#")
-    php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration || exit 1
-    php bin/console doctrine:schema:validate --skip-mapping \
-      || echo "WARNING: the schema differs from the entities after the migrations. Is a migration missing?"
-  ' || status=$?
+  if wait_healthy "$id" \
+    && gunzip -c "$dump" | docker exec -i "$SCRATCH_CONTAINER" sh -c 'exec mariadb -uroot -pscratch db' \
+    && $COMPOSE run --rm --no-deps -T setup-migrate sh -c '
+      export DATABASE_URL=$(printf "%s" "$DATABASE_URL" | sed "s#^\(mysql://\)[^@]*@[^/]*#\1db:scratch@'"$SCRATCH_CONTAINER"':3306#")
+      php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration || exit 1
+      php bin/console doctrine:schema:validate --skip-mapping \
+        || echo "WARNING: the schema differs from the entities after the migrations. Is a migration missing?"
+    '; then
+    status=0
+  else
+    status=1
+  fi
 
-  mariadb_root <<SQL || true
-DROP DATABASE IF EXISTS $CHECK_DB;
-REVOKE ALL PRIVILEGES ON $CHECK_DB.* FROM 'db'@'%';
-SQL
+  docker rm -f "$SCRATCH_CONTAINER" >/dev/null 2>&1 || true
 
   [ "$status" -eq 0 ] || die "Migration dry run failed. Nothing was deployed and the production DB was not changed."
   log "Dry run succeeded"
