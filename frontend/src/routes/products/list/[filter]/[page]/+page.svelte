@@ -17,7 +17,7 @@ const filterOptions = [
     { value: 'rentable', label: 'Leihartikel' },
 ];
 
-let filter = $state(data.filter);
+let filter = $derived(data.filter);
 
 const onFilterChange = () => {
     goto(`/products/list/${filter}/1`);

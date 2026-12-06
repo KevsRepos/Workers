@@ -157,35 +157,11 @@ textarea.lined {
         size: A4;
         margin: 2mm;
     }
-    .page {
-        min-height: 100vh;
-        break-after: page;
-    }
     :global(header) {
         display: none;
     }
     :global([data-scope="navigation"]) {
         display: none;
-    }
-    tr {
-        border-bottom: 0.06cm rgb(48, 48, 48) solid;
-    }
-    tbody td {
-        padding-block: 0.1cm;
-    }
-    .logo {
-        width: 5.5cm;
-        height: auto;
-        margin-bottom: .8cm;
-    }
-    .left-side {
-        width: 10.5cm;
-    }
-    .right-side {
-        width: 5.5cm;
-    }
-    tbody {
-        font-size: 0.8em;
     }
     :global(nav) {
         display: none;

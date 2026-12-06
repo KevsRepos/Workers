@@ -7,14 +7,14 @@ import type { Deposit } from "$lib/modules/product/model/Deposit.d.ts";
 
 let { data }: { data: { product: Product; deposits: Deposit[] } } = $props();
 
-let name = $state(data.product.name);
-let salesPrice = $state(data.product.salesPrice ?? '');
-let sellable = $state(data.product.sellable);
-let rentable = $state(data.product.rentable);
-let hasCrate = $state(data.product.quantityInCrate !== null);
-let quantityInCrate = $state(data.product.quantityInCrate ?? 1);
-let depositId = $state(data.product.deposit?.id ?? '');
-let productUnit = $state(data.product.unit);
+let name = $derived(data.product.name);
+let salesPrice = $derived(data.product.salesPrice ?? '');
+let sellable = $derived(data.product.sellable);
+let rentable = $derived(data.product.rentable);
+let hasCrate = $derived(data.product.quantityInCrate !== null);
+let quantityInCrate = $derived(data.product.quantityInCrate ?? 1);
+let depositId = $derived(data.product.deposit?.id ?? '');
+let productUnit = $derived(data.product.unit);
 
 let saving = $state(false);
 let error = $state('');

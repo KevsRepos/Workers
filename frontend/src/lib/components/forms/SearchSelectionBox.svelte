@@ -1,9 +1,7 @@
-<script lang="ts">
+<script lang="ts" generics="T extends { id: string; name: string }">
 import type { Snippet } from "svelte";
 
-type SelectableItem = { id: string, name: string };
-
-let { 
+let {
     inputElement = $bindable(),
     input = $bindable(),
     items = $bindable(),
@@ -16,11 +14,11 @@ let {
 }: {
     inputElement: HTMLInputElement | null | undefined,
     input: string,
-    items: Array<SelectableItem>,
+    items: Array<T>,
     searchItem: (event: Event) => void,
-    onSelect: (item: SelectableItem) => void,
+    onSelect: (item: T) => void,
     label: string,
-    content: Snippet<[SelectableItem, (item: SelectableItem) => void]>,
+    content: Snippet<[T, (item: T) => void]>,
     aboveContent?: Snippet<[]> | null,
     placeholder?: string,
 } = $props();

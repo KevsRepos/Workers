@@ -2,12 +2,14 @@
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
 import ProductUnionForm from "$lib/modules/product-union/components/ProductUnionForm.svelte";
 import { updateProductUnion } from "$lib/modules/product-union/api";
+import { untrack } from "svelte";
 
 let { data } = $props();
 
-let name = $state(data.productUnion.name);
+let name = $derived(data.productUnion.name);
+// Seeded once: the form mutates the array in place, so it must stay a deep $state and cannot be $derived.
 let selectedProducts = $state<{ id: string; name: string }[]>(
-    data.productUnion.products.map((p: any) => ({ id: p.product.id, name: p.product.name }))
+    untrack(() => data.productUnion.products.map((p: any) => ({ id: p.product.id, name: p.product.name })))
 );
 
 let saving = $state(false);

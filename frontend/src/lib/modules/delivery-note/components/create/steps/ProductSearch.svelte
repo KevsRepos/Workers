@@ -10,6 +10,8 @@ import OrderPresetPicker from "./OrderPresetPicker.svelte";
 
 let { deliveryNoteForm, removedProductIds = [] } = $props();
 
+type SearchProduct = { id: string; name: string; unit: number };
+
 const removeProduct = (index: number) => {
     const removed = deliveryNoteForm.products.splice(index, 1);
 
@@ -44,9 +46,9 @@ let quantity = $state();
 
 let searchTimeout: ReturnType<typeof setTimeout>;
 
-let searchItems = $state([]);
+let searchItems = $state<SearchProduct[]>([]);
 
-let currentProduct: { id: string; name: string; unit: number } | null = $state(null);
+let currentProduct: SearchProduct | null = $state(null);
 
 let orderPresetPickerOpen = $state(false);
 
@@ -67,7 +69,7 @@ const searchProduct = async (event: Event) => {
     }, 300);
 }
 
-const selectProduct = (product: { id: string; name: string; unit: number }) => {
+const selectProduct = (product: SearchProduct) => {
     addProductToDeliveryNote(deliveryNoteForm, product.id, null, product.name, product.unit);
     currentProduct = product;
     quantityInput?.focus();

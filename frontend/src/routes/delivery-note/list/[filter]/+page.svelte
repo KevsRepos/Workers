@@ -19,7 +19,7 @@ const filterOptions = [
     { value: '3', label: 'Storniert' },
 ];
 
-let filter = $state(data.filter);
+let filter = $derived(data.filter);
 
 const onFilterChange = () => {
     goto(`/delivery-note/list/${filter}`);

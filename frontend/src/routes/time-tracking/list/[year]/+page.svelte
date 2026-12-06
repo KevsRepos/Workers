@@ -9,7 +9,7 @@ let { data } = $props();
 
 const monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
-let filter = $state(data.year);
+let filter = $derived(data.year);
 
 const onFilterChange = () => {
     console.log(filter);
