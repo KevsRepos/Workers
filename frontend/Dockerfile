@@ -2,7 +2,7 @@
 FROM node:24-bullseye AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
-RUN npm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.npm npm install --frozen-lockfile
 COPY . .
 RUN npm run build
 

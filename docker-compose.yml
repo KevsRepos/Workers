@@ -108,7 +108,7 @@ services:
     working_dir: /var/www/workers/backend
     env_file:
       - ./backend/.env
-    command: sh bin/migrate.sh
+    command: /bin/sh -c "set -eux; until nc -z mariadb 3306; do echo 'waiting for mariadb...'; sleep 1; done; php bin/console doctrine:migrations:migrate --no-interaction; mkdir -p /var/www/migrate_state; touch /var/www/migrate_state/done"
     depends_on:
       mariadb:
         condition: service_healthy
@@ -117,12 +117,10 @@ services:
     restart: "no"
     volumes:
       - migrate_state:/var/www/migrate_state:rw
-      - migrations:/var/www/workers/backend/migrations:rw
       - ./backend/config/jwt:/var/www/workers/backend/config/jwt:rw
 
 volumes:
   db_data:
-  migrations:
   migrate_state:
   ssl_certs:
   certbot_webroot:

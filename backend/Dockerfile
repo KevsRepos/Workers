@@ -25,7 +25,8 @@ WORKDIR /var/www/workers/backend
 # Install PHP dependencies from composer (copy only composer files for better caching)
 COPY composer.json composer.lock* ./
 # Install dependencies but skip running composer scripts (bin/console not yet copied)
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+ENV COMPOSER_CACHE_DIR=/tmp/composer-cache
+RUN --mount=type=cache,target=/tmp/composer-cache composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 
 # Copy application
 
@@ -49,7 +50,7 @@ RUN echo '--- JWT: config directory contents (after mkdir/chown) ---' \
  && echo "www-data groups: $(id -Gn www-data 2>/dev/null || echo 'n/a')"
 
 # Create var dirs and set permissions at build time
-RUN mkdir -p var/cache var/log var/sessions migrations \
+RUN mkdir -p var/cache var/log var/sessions \
  && chown -R www-data:www-data var \
  && chmod -R 775 var
 
