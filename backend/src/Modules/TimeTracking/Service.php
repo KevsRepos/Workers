@@ -27,7 +27,12 @@ final class Service
     {
         $accountId = $this->jwtExtractor->getUserId();
 
+        if (!$accountId) {
+            return new Error("Unauthorized", 401);
+        }
+
         $existing = $this->repo->findByAccountMonthYear($accountId, $data->month, $data->year);
+
         if ($existing) {
             return new Error("TimeSheetAlreadyExists", 400);
         }
