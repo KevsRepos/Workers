@@ -334,8 +334,8 @@ const draftObjectToState = (obj: unknown): DeliveryNoteFormState | null => {
         assignment: parseStringOrFallback(draft.assignment, ""),
         shippingAddressId: parseStringOrNull(draft.shippingAddressId),
         billingAddressId: parseStringOrNull(draft.billingAddressId),
-        adultGuests: parseNumberOrNull(draft.adultGuests, 0),
-        childGuests: parseNumberOrNull(draft.childGuests, 0),
+        adultGuests: parseNumberOrNull(draft.adultGuests, null),
+        childGuests: parseNumberOrNull(draft.childGuests, null),
         callBefore: parseBooleanOrFallback(draft.callBefore, false),
     };
 };
