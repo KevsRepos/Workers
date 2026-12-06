@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Deployment for the Workers stack (run on the server).
 #
-#   ./deploy.sh              build, migration dry run, migrate, swap php/node without downtime
-#   ./deploy.sh check        only build and test the migrations against a copy of the DB (production untouched)
+#   ./deploy.sh              build, (if migrations are pending: backup, dry run, migrate), swap php/node without downtime
+#   ./deploy.sh check        only build and test pending migrations against a copy of the DB (production untouched)
 #   ./deploy.sh rollback     switch php/node back to their previous image version
 #   Options: --no-check (skip the migration dry run)
 #
@@ -135,6 +135,19 @@ wait_healthy() {
   return 1
 }
 
+# Remembers the image of the running container as ":prev" for the rollback.
+# Best effort: the image the container was started from may no longer exist (e.g. removed manually or after a prune).
+# That must not abort the deployment, but a stale ":prev" must not stay around either, or a rollback would go to the wrong version.
+tag_previous() {
+  local image=$1 container=$2 repo prev_id
+  repo=${image%%:*}
+  prev_id=$(docker inspect -f '{{.Image}}' "$container")
+  if ! docker tag "$prev_id" "$repo:prev" 2>/dev/null; then
+    log "WARNING: image $prev_id of the running container no longer exists, no rollback image for $repo"
+    docker rmi "$repo:prev" >/dev/null 2>&1 || true
+  fi
+}
+
 # Starts the new instance next to the old one, waits for "healthy", and only then stops the old one.
 # If the new instance never becomes healthy, the old one keeps running untouched.
 rollout() {
@@ -156,7 +169,7 @@ rollout() {
   fi
 
   count=$(printf '%s\n' "$old_ids" | wc -l)
-  docker tag "$(docker inspect -f '{{.Image}}' "$(printf '%s\n' "$old_ids" | head -n1)")" "${image%%:*}:prev"
+  tag_previous "$image" "$(printf '%s\n' "$old_ids" | head -n1)"
 
   log "$service: starting new instance next to the old one"
   $COMPOSE up -d --no-deps --no-recreate --scale "$service=$((count + 1))" "$service"
@@ -252,7 +265,21 @@ check_migrations() {
   log "Dry run succeeded"
 }
 
+# true if the new image has migrations the production DB does not have yet (read-only check).
+# Any other failure of the command is also treated as "pending", so we fall back to the safe path (backup + migrate).
+migrations_pending() {
+  log "Checking for pending migrations"
+  if $COMPOSE run --rm --no-deps -T setup-migrate php bin/console doctrine:migrations:up-to-date >/dev/null; then
+    return 1
+  fi
+  return 0
+}
+
 migrate_database() {
+  if ! migrations_pending; then
+    log "No pending migrations: skipping backup, dry run and migration"
+    return 0
+  fi
   backup_db
   [ "$DO_CHECK" -eq 0 ] || check_migrations "$LAST_BACKUP"
   log "Running migrations (setup-migrate with the new backend image)"
@@ -284,6 +311,10 @@ reload_nginx_if_changed() {
 do_check() {
   build_images
   ensure_core_services_running
+  if ! migrations_pending; then
+    log "No pending migrations, nothing to check"
+    return 0
+  fi
   backup_db
   check_migrations "$LAST_BACKUP"
   log "Check finished, nothing was deployed"
