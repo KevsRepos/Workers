@@ -23,6 +23,8 @@ readonly STOP_TIMEOUT=35
 readonly CHECK_DB="migrate_check"
 readonly LOCK_FILE="/tmp/workers-deploy.lock"
 readonly REQUIRED_FILES=(.env backend/.env frontend/static/img/logo.png frontend/src/lib/config/company.js)
+readonly CORE_SERVICES=(mariadb php node nginx)
+readonly MIN_FREE_MEMORY_MB="${MIN_FREE_MEMORY_MB:-1000}"
 
 DO_CHECK=1
 LAST_BACKUP=""
@@ -30,6 +32,12 @@ LAST_BACKUP=""
 log() { printf '\033[1;34m[deploy]\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m[deploy] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 trap 'die "Aborted at line $LINENO (command: $BASH_COMMAND)"' ERR
+trap 'on_exit $?' EXIT
+
+# Safety net: whatever failed, never leave the stack with stopped core services.
+on_exit() {
+  [ "$1" -eq 0 ] || ensure_core_services_running || true
+}
 
 usage() {
   sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -50,9 +58,42 @@ preflight() {
   [ -n "$($COMPOSE ps -q mariadb)" ] || die "Stack is not running. For the first install run once: docker compose up -d --build"
 }
 
+check_memory() {
+  local available_mb
+  available_mb=$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo)
+  [ "$available_mb" -ge "$MIN_FREE_MEMORY_MB" ] \
+    || die "Only ${available_mb} MB memory available (need ${MIN_FREE_MEMORY_MB} MB). Building now could get running containers OOM-killed. Free memory, add swap, or build the images elsewhere (override with MIN_FREE_MEMORY_MB=...)."
+}
+
 build_images() {
-  log "Building images (unchanged layers come from the cache)"
-  $COMPOSE build php node
+  check_memory
+  log "Building images one at a time to keep peak memory low (unchanged layers come from the cache)"
+  $COMPOSE build php
+  $COMPOSE build node
+}
+
+# Starts any core service that is not running (e.g. killed by the OOM killer during a build) and waits until it is healthy.
+ensure_core_services_running() {
+  local service id stopped=()
+  for service in "${CORE_SERVICES[@]}"; do
+    if [ -z "$($COMPOSE ps -q "$service")" ]; then
+      stopped+=("$service")
+    fi
+  done
+  [ "${#stopped[@]}" -gt 0 ] || return 0
+
+  log "WARNING: not running: ${stopped[*]}. Starting them again."
+  for service in "${stopped[@]}"; do
+    for id in $($COMPOSE ps -aq "$service"); do
+      docker inspect -f '  {{.Name}}: oom_killed={{.State.OOMKilled}} exit_code={{.State.ExitCode}}' "$id" >&2 || true
+    done
+  done
+  $COMPOSE start "${stopped[@]}"
+  for service in "${stopped[@]}"; do
+    for id in $($COMPOSE ps -q "$service"); do
+      wait_healthy "$id" || die "$service did not become healthy after restart"
+    done
+  done
 }
 
 image_id() { docker image inspect -f '{{.Id}}' "$1" 2>/dev/null || true; }
@@ -209,6 +250,7 @@ reload_nginx_if_changed() {
 
 do_check() {
   build_images
+  ensure_core_services_running
   backup_db
   check_migrations "$LAST_BACKUP"
   log "Check finished, nothing was deployed"
@@ -216,6 +258,7 @@ do_check() {
 
 do_deploy() {
   build_images
+  ensure_core_services_running
   if ! is_current php "$BACKEND_IMAGE"; then
     migrate_database
   fi

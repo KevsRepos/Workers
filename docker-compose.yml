@@ -1,6 +1,7 @@
 services:
   mariadb:
     image: mariadb:12.3.3
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in the root .env file}
       MYSQL_DATABASE: db
@@ -19,6 +20,7 @@ services:
     build:
       context: ./backend
     image: workers-backend:latest
+    restart: unless-stopped
     working_dir: /var/www/workers/backend
     depends_on:
       - mariadb
@@ -47,6 +49,7 @@ services:
   nginx:
     container_name: nginx
     image: nginx:stable
+    restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
@@ -70,6 +73,7 @@ services:
 
   renew-ssl:
     image: certbot/certbot:latest
+    restart: unless-stopped
     dns:
       - 8.8.8.8
       - 1.1.1.1
@@ -84,6 +88,7 @@ services:
     build:
       context: ./frontend
     image: workers-frontend:latest
+    restart: unless-stopped
     working_dir: /app
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:3000/"]
