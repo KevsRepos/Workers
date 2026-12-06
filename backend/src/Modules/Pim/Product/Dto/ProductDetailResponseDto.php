@@ -7,6 +7,9 @@ use DateTimeImmutable;
 
 readonly final class ProductDetailResponseDto
 {
+    /**
+     * @param array{id: string|null, singleAmount: int, crateAmount: int|null}|null $deposit
+     */
     public function __construct(
         public string $id,
         public string $name,

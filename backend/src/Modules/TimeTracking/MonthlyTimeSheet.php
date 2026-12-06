@@ -23,6 +23,7 @@ class MonthlyTimeSheet extends Entity
     #[ORM\Column]
     public int $year;
 
+    /** @var Collection<int, MonthlyTimeSheetEntry> */
     #[ORM\OneToMany(mappedBy: "monthlyTimeSheet", targetEntity: MonthlyTimeSheetEntry::class, cascade: ["persist", "remove"])]
     #[Ignore]
     public Collection $MonthlyTimeSheetEntries;

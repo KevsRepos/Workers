@@ -8,11 +8,6 @@ use Doctrine\Persistence\ManagerRegistry;
 
 /**
  * @extends ServiceEntityRepository<Product>
- *
- * @method Product|null find($id, $lockMode = null, $lockVersion = null)
- * @method Product|null findOneBy(array $criteria, array $orderBy = null)
- * @method Product[]    findAll()
- * @method Product[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
 class Repository extends ServiceEntityRepository
 {
@@ -37,11 +32,14 @@ class Repository extends ServiceEntityRepository
         }
     }
 
-    public function flush()
+    public function flush(): void
     {
         $this->getEntityManager()->flush();
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function search(string $query): array
     {
         return $this->getEntityManager()->createQueryBuilder()
@@ -58,7 +56,7 @@ class Repository extends ServiceEntityRepository
     /**
      * Return all products as arrays ordered by name
      *
-     * @return array
+     * @return list<array<string, mixed>>
      */
     public function listAll(): array
     {
@@ -76,7 +74,7 @@ class Repository extends ServiceEntityRepository
      *
      * @param int $page 1-based page
      * @param int $limit
-     * @return array
+     * @return list<array<string, mixed>>
      */
     public function listPaginated(int $page, int $limit, ProductListFilter $filter = ProductListFilter::ALL): array
     {

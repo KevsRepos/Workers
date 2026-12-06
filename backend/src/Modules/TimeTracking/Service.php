@@ -111,6 +111,9 @@ final class Service
         return $this->repo->findById($id);
     }
 
+    /**
+     * @return list<int>
+     */
     public function getYears(): array
     {
         $accountId = $this->jwtExtractor->getUserId();
@@ -143,6 +146,9 @@ final class Service
         );
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function listByYear(int $year): array
     {
         $accountId = $this->jwtExtractor->getUserId();

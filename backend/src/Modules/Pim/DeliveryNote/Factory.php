@@ -86,6 +86,7 @@ class Factory {
 
     /**
      * @param DeliveryNoteProductDto[] $deliveryNoteProducts
+     * @return ArrayCollection<int, DeliveryNoteProduct>
      */
     public function createDeliveryNoteProducts(
         DeliveryNote $deliveryNote,
@@ -120,6 +121,7 @@ class Factory {
 
     /**
      * @param Dto\ReturnNoteEntryDto[] $returnNoteEntryDtos
+     * @return ArrayCollection<int, ReturnNoteEntry>
      */
     public function createReturnNoteEntries(DeliveryNote $deliveryNote, array $returnNoteEntryDtos): ArrayCollection
     {

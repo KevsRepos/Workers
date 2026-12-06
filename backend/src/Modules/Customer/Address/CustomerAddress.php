@@ -32,10 +32,10 @@ class CustomerAddress extends Entity
     public ?string $country = null;
 
     public bool $defaultShippingAddress {
-        get => $this->customer?->defaultShippingAddress?->id === $this->id;
+        get => $this->customer->defaultShippingAddress?->id === $this->id;
     }
 
     public bool $defaultBillingAddress {
-        get => $this->customer?->defaultBillingAddress?->id === $this->id;
+        get => $this->customer->defaultBillingAddress?->id === $this->id;
     }
 }

@@ -8,11 +8,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 
 /**
  * @extends ServiceEntityRepository<DeliveryNote>
- *
- * @method DeliveryNote|null find($id, $lockMode = null, $lockVersion = null)
- * @method DeliveryNote|null findOneBy(array $criteria, array $orderBy = null)
- * @method DeliveryNote[]    findAll()
- * @method DeliveryNote[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
 class Repository extends ServiceEntityRepository
 {
@@ -43,6 +38,9 @@ class Repository extends ServiceEntityRepository
         return $entity->id;
     }
 
+    /**
+     * @param ArrayCollection<int, DeliveryNoteProduct> $entities
+     */
     public function saveDeliveryNoteProducts(ArrayCollection $entities, bool $flush = false): void
     {
         foreach ($entities as $entity) {
@@ -53,6 +51,9 @@ class Repository extends ServiceEntityRepository
         }
     }
 
+    /**
+     * @param ArrayCollection<int, ReturnNoteEntry> $entries
+     */
     public function saveReturnNoteEntries(ArrayCollection $entries, bool $flush = false): void
     {
         foreach ($entries as $entry) {
@@ -104,7 +105,7 @@ class Repository extends ServiceEntityRepository
         return true;
     }
 
-    public function flush()
+    public function flush(): void
     {
         $this->getEntityManager()->flush();
     }

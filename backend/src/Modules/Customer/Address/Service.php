@@ -56,11 +56,17 @@ final class Service
         )]);
     }
 
+    /**
+     * @return list<CustomerAddress>
+     */
     public function listAddresses(): array
     {
         return $this->repo->findAll();
     }
 
+    /**
+     * @return list<AddressResponseDto>
+     */
     public function listAddressesByCustomerId(string $customerId): array
     {
         $addresses = $this->repo->findByCustomerId($customerId);

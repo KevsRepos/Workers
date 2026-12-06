@@ -54,6 +54,9 @@ class Repository
 
     // ... you can add find/findBy helpers if needed ...
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function search(string $query): array
     {
         $customers = $this->em->createQueryBuilder()

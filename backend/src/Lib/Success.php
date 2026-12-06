@@ -3,27 +3,33 @@
 namespace App\Lib;
 
 final class Success {
+    /**
+     * @param array<mixed> $data
+     */
     public function __construct(private mixed $response = "", private array $data = [], private int $code = 200)
     {
     }
 
-    public function getCode()
+    public function getCode(): int
     {
         return $this->code;
     }
 
-    public function getMessage()
+    public function getMessage(): mixed
     {
         return $this->response;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getData(): array
     {
         return $this->data;
     }
 
     /**
-     * @return array{message: string, data: array}
+     * @return array{message: string, data: array<mixed>}
      */
     public function getResponse(): array
     {

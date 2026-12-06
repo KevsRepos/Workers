@@ -4,6 +4,7 @@ namespace App\Modules\Pim\Product\Dto;
 
 class ProductResponseDto extends PaginationResponseDto
 {
+    /** @var list<array<string, mixed>> */
     public array $data = [];
 
     public int $page = 1;

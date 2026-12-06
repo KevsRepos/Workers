@@ -26,7 +26,7 @@ class Controller extends AbstractController {
     }
 
     #[Route(path: '/logout', methods: [Request::METHOD_GET])]
-    public function logout(Service $service, Request $request)
+    public function logout(Service $service, Request $request): JsonResponse
     {
         try {
             $service->logUserOut($request);

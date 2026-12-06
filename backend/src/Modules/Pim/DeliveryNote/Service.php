@@ -234,6 +234,9 @@ final class Service {
         return new Success("ReturnNoteCreated", ['id' => $data->deliveryNoteId]);
     }
 
+    /**
+     * @return Error|array<string, mixed>
+     */
     public function getReturnUnions(string $deliveryNoteId): Error|array
     {
         $deliveryNote = $this->repo->findById($deliveryNoteId);
@@ -353,6 +356,9 @@ final class Service {
         );
     }
 
+    /**
+     * @return array{id: string|null, returnedTotal: int|null, returnedTotalBottles: int|null, returnedFull: int|null, returnedFullBottles: int|null}|null
+     */
     private function createReturnNoteEntryResponse(?ReturnNoteEntry $entry): ?array
     {
         return $entry ? [

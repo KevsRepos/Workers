@@ -83,6 +83,9 @@ final class Service
         }
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function search(string $query): array
     {
         return $this->repo->search($query);

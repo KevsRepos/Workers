@@ -12,6 +12,7 @@ class ProductUnion extends Entity {
     #[ORM\Column]
     public string $name;
 
+    /** @var Collection<int, ProductUnionProduct> */
     #[ORM\OneToMany(mappedBy: "productUnion", targetEntity: ProductUnionProduct::class, cascade: ["persist", "remove"])]
     public Collection $products;
 }

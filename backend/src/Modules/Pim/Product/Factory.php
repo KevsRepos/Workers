@@ -17,9 +17,9 @@ class Factory {
         ?int $salesPrice,
         ?string $depositId,
         // bool $bundable = false,
-        bool $sellable = false,
-        bool $rentable = false,
-        ?int $quantityInCrate = null,
+        bool $sellable,
+        bool $rentable,
+        ?int $quantityInCrate,
         ProductUnit $unit
     ): Product {
         $product = new Product();

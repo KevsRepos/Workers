@@ -28,7 +28,7 @@ class Controller extends AbstractController {
 	 * Make a POST request against /login with the properties 'username' and 'password' in the json.
 	 */
 	#[Route(path: '/login', methods: [Request::METHOD_POST])]
-    public function login() {}
+    public function login(): void {}
 
     // #[Route(path: "/account", methods: [Request::METHOD_PUT])]
     // public function updateAccountData(

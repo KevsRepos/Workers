@@ -46,6 +46,9 @@ final class Service {
         return new Success("ProductCreated");
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function search(string $query): array
     {
         return $this->repo->search($query);

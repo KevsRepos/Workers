@@ -14,6 +14,7 @@ class OrderPreset extends Entity
     #[ORM\Column]
     public string $name;
 
+    /** @var Collection<int, OrderPresetItem> */
     #[ORM\OneToMany(mappedBy: 'orderPreset', targetEntity: OrderPresetItem::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
     public Collection $items;
 

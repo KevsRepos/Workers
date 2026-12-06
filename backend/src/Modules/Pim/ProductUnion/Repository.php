@@ -36,6 +36,9 @@ class Repository extends ServiceEntityRepository
         return $this->find($id);
     }
 
+    /**
+     * @return list<ProductUnionProduct>
+     */
     public function findProductsByUnion(string $productUnionId): array
     {
         return $this->getEntityManager()->createQueryBuilder()
@@ -65,6 +68,9 @@ class Repository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
+    /**
+     * @param array<int, string|null> $ids
+     */
     public function removeProducts(array $ids): void
     {
         foreach ($ids as $id) {
@@ -80,6 +86,9 @@ class Repository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
+    /**
+     * @param array<ProductUnionProduct> $products
+     */
     public function saveProducts(array $products): void
     {
         foreach ($products as $product) {
@@ -88,6 +97,9 @@ class Repository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function listAll(): array
     {
         return $this->getEntityManager()->createQueryBuilder()

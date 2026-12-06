@@ -34,6 +34,9 @@ final class Service
         return new Success("ProductUnionCreated", ['id' => $productUnion->id]);
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function list(): array
     {
         return $this->repo->listAll();

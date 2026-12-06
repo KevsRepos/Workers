@@ -41,6 +41,9 @@ class Repository extends ServiceEntityRepository
         return $this->find($id);
     }
 
+    /**
+     * @return list<int>
+     */
     public function findYearsByAccount(string $accountId): array
     {
         return $this->getEntityManager()->createQueryBuilder()
@@ -53,6 +56,9 @@ class Repository extends ServiceEntityRepository
             ->getSingleColumnResult();
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function findByAccountAndYear(string $accountId, int $year): array
     {
         return $this->getEntityManager()->createQueryBuilder()

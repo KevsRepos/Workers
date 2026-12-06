@@ -38,6 +38,7 @@ class DeliveryNote extends Entity
     #[ORM\Column(nullable: true)]
     public ?string $assignment = null;
 
+    /** @var Collection<int, DeliveryNoteProduct> */
     #[ORM\OneToMany(mappedBy: "deliveryNote", targetEntity: DeliveryNoteProduct::class, cascade: ["persist", "remove"])]
     public Collection $deliveryNoteProducts;
 

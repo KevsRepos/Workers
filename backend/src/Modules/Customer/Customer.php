@@ -38,6 +38,7 @@ class Customer extends Entity
     #[ORM\JoinColumn(name: "default_billing_address_id", referencedColumnName: "id")]
     public ?CustomerAddress $defaultBillingAddress = null;
 
+    /** @var Collection<int, CustomerAddress> */
     #[ORM\OneToMany(mappedBy: "customer", targetEntity: CustomerAddress::class, cascade: ['persist'])]
     public Collection $addresses;
 

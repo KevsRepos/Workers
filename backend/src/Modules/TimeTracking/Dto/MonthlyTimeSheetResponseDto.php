@@ -4,6 +4,9 @@ namespace App\Modules\TimeTracking\Dto;
 
 readonly final class MonthlyTimeSheetResponseDto
 {
+    /**
+     * @param list<MonthlyTimeSheetEntryResponseDto|null> $entries
+     */
     public function __construct(
         public string $id,
         public int $month,

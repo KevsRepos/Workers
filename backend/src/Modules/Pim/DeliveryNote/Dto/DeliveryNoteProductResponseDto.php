@@ -6,6 +6,9 @@ use App\Modules\Pim\Product\Dto\ProductDetailResponseDto;
 
 readonly final class DeliveryNoteProductResponseDto
 {
+    /**
+     * @param array{id: string|null, returnedTotal: int|null, returnedTotalBottles: int|null, returnedFull: int|null, returnedFullBottles: int|null}|null $returnNoteEntry
+     */
     public function __construct(
         public string $id,
         public ?float $quantity,

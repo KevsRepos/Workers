@@ -6,6 +6,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 
 class PaginationResponseDto
 {
+    /** @var list<array<string, mixed>> */
     public array $data = [];
 
     public int $page = 1;

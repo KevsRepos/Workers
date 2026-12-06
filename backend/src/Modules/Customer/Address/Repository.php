@@ -20,6 +20,9 @@ class Repository
     }
 
     // Add list/find helpers as needed
+    /**
+     * @return list<CustomerAddress>
+     */
     public function findAll(): array
     {
         $customerAddresses = $this->em->getRepository(CustomerAddress::class)->findAll();
@@ -31,6 +34,9 @@ class Repository
         return $this->em->getRepository(CustomerAddress::class)->find($id);
     }
 
+    /**
+     * @return list<CustomerAddress>
+     */
     public function findByCustomerId(string $customerId): array
     {
         return $this->em->getRepository(CustomerAddress::class)

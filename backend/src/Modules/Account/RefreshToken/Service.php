@@ -119,7 +119,7 @@ final class Service {
         return $token;
     }
 
-    public function setRefreshTokenInHttpOnlyCookie(Response $response, string $refreshToken)
+    public function setRefreshTokenInHttpOnlyCookie(Response $response, string $refreshToken): void
     {
         // Implementation for setting the refresh token in an HTTP-only cookie
         $response->headers->setCookie(

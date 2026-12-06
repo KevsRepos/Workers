@@ -7,7 +7,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 #[AsMessageHandler]
 class TimeTrackingReminderHandler
 {
-    public function __invoke(TimeTrackingReminder $message)
+    public function __invoke(TimeTrackingReminder $message): void
     {
         // ... do some work to send the report to the customers
     }

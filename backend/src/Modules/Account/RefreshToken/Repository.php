@@ -8,11 +8,6 @@ use Doctrine\Persistence\ManagerRegistry;
 
 /**
  * @extends ServiceEntityRepository<RefreshToken>
- *
- * @method RefreshToken|null find($id, $lockMode = null, $lockVersion = null)
- * @method RefreshToken|null findOneBy(array $criteria, array $orderBy = null)
- * @method RefreshToken[]    findAll()
- * @method RefreshToken[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
 class Repository extends ServiceEntityRepository
 {
@@ -56,7 +51,7 @@ class Repository extends ServiceEntityRepository
             ->execute();
     }
 
-    public function flush()
+    public function flush(): void
     {
         $this->getEntityManager()->flush();
     }

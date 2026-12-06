@@ -6,6 +6,9 @@ use App\Modules\Customer\Address\Dto\AddressResponseDto;
 
 readonly final class CustomerResponseDto
 {
+    /**
+     * @param array<int, AddressResponseDto> $addresses
+     */
     public function __construct(
         public ?string $id,
         public ?string $firstName,
