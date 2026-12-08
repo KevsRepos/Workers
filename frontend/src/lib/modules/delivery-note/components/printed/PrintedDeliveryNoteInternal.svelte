@@ -4,6 +4,8 @@ import type { DeliveryNote } from "$lib/modules/delivery-note/model/DeliveryNote
 import { productUnits } from "$lib/modules/product/model/Product";
 
 const { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
+
+$inspect(deliveryNote);
 </script>
 
 <div class="page">
@@ -23,7 +25,18 @@ const { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
             {deliveryNote.shippingAddress?.postalCode} {deliveryNote.shippingAddress?.city}
     </address>
 
-    <div style="white-space: pre-line;">{deliveryNote.shortDescription}</div>
+    <description-fields class="flex justify-between">
+        <div style="white-space: pre-line;">{deliveryNote.shortDescription}</div>
+
+        <guest-count>
+            {#if deliveryNote.adultGuests}
+                <div>Gäste: {deliveryNote.adultGuests}</div>
+            {/if}
+            {#if deliveryNote.childGuests}
+                <div>Kinder: {deliveryNote.childGuests}</div>
+            {/if}
+        </guest-count>
+    </description-fields>
 
     <table class="table">
         <tbody>
@@ -43,19 +56,14 @@ const { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
 
 <style>
 @media print {
-    @page {
+    /* Named page so the margin doesn't leak into other print layouts (@page is always global) */
+    @page internal {
         size: A4;
-        margin: 20mm;
-            .page {
-                height: auto !important;
-                min-height: 0 !important;
-                margin-top: 0 !important;
-            }
-        padding: 0;
-        height: auto !important;
+        margin: 5mm;
     }
 
     .page {
+        page: internal;
         height: auto !important;
         min-height: 0 !important;
         margin-top: 0 !important;

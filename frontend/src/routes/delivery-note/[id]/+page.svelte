@@ -7,7 +7,7 @@ import PageHeadline from '$lib/components/layout/PageHeadline.svelte';
 import TopNavigation from '$lib/components/navigation/TopNavigation.svelte';
 import { updateDeliveryNoteStatus } from '$lib/modules/delivery-note/api';
 import { formatDate } from '$lib/functions/formatDate.js';
-import { NotebookText, Printer, Pen, Navigation as  NavigationIcon, Mail, Phone, Truck, CalendarDays, UserGroup, PhoneOutgoing, Plus, PlusCircle, CirclePlus, Info, CircleAlert } from '@lucide/svelte';
+import { Printer, Pen, Navigation as  NavigationIcon, Mail, Phone, Truck, CalendarDays, UserGroup, PhoneOutgoing, Plus, PlusCircle, CirclePlus, Info, CircleAlert, ReceiptText } from '@lucide/svelte';
 import { Navigation } from '@skeletonlabs/skeleton-svelte';
 import { tick } from 'svelte';
 import ProductTable from './ProductTable.svelte';
@@ -15,14 +15,15 @@ import InfoCard from '$lib/components/feedback/InfoCard.svelte';
 
 let { data } = $props();
 
-let printing = $state(false);
+let printingDeliveryNote = $state(false);
 let printingReturnNote = $state(false);
+let printingInternalDeliveryNote = $state(false);
 
-let desiredPrint: string|null = $state(null);
+let desiredPrint: "deliveryNote" | "returnNote" |  "internalDeliveryNote" | null = $state(null);
 
 const printDeliveryNote = async () => {
     desiredPrint = 'deliveryNote';
-    printing = true;
+    printingDeliveryNote = true;
 
     await tick();
 
@@ -45,14 +46,43 @@ const printReturnNote = async () => {
         await updateDeliveryNoteStatus(data.deliveryNote.id, 5);
     }
 }
+
+const printInternalDeliveryNote = async () => {
+    desiredPrint = 'internalDeliveryNote';
+    printingInternalDeliveryNote = true;
+
+    await tick();
+
+    window.print();
+
+    if(data.deliveryNote.status < 2) {
+        await updateDeliveryNoteStatus(data.deliveryNote.id, 2);
+    }
+}
+
+const beforePrint = () => {
+    if(desiredPrint === 'deliveryNote') {
+        printingDeliveryNote = true;
+    } else if(desiredPrint === 'returnNote') {
+        printingReturnNote = true;
+    } else if(desiredPrint === 'internalDeliveryNote') {
+        printingInternalDeliveryNote = true;
+    }
+}
+
+const afterPrint = async () => {
+    printingDeliveryNote = false;
+    printingReturnNote = false;
+    printingInternalDeliveryNote = false;
+}
 </script>
 
 <svelte:window 
-    onbeforeprint={() => {if(desiredPrint === 'deliveryNote') {printing = true;} else if(desiredPrint === 'returnNote') {printingReturnNote = true;} }} 
-    onafterprint={async () => {printing = false; printingReturnNote = false}}
+    onbeforeprint={beforePrint} 
+    onafterprint={afterPrint}
 />
 
-{#if !printing && !printingReturnNote}
+{#if !printingDeliveryNote && !printingReturnNote && !printingInternalDeliveryNote}
     <TopNavigation>
         {#if data.deliveryNote.status < 4}
             <Navigation.TriggerAnchor href="/delivery-note/{data.deliveryNote.id}/edit">
@@ -60,13 +90,17 @@ const printReturnNote = async () => {
                 <Navigation.TriggerText>Bearbeiten</Navigation.TriggerText>
             </Navigation.TriggerAnchor>
         {/if}
-        <Navigation.TriggerAnchor href="/delivery-note/{data.deliveryNote.id}/return-note">
+        <!-- <Navigation.TriggerAnchor href="/delivery-note/{data.deliveryNote.id}/return-note">
             <NotebookText />
             <Navigation.TriggerText>Zurückschreiben</Navigation.TriggerText>
-        </Navigation.TriggerAnchor>
+        </Navigation.TriggerAnchor> -->
         <Navigation.TriggerAnchor onclick={() => printDeliveryNote()}>
             <Printer />
-            <Navigation.TriggerText>Drucken</Navigation.TriggerText>
+            <Navigation.TriggerText>Lieferschein Drucken</Navigation.TriggerText>
+        </Navigation.TriggerAnchor>
+        <Navigation.TriggerAnchor onclick={() => printInternalDeliveryNote()}>
+            <ReceiptText />
+            <Navigation.TriggerText>Durchschrift Drucken</Navigation.TriggerText>
         </Navigation.TriggerAnchor>
         {#if data.deliveryNote.status >= 4}
             <Navigation.TriggerAnchor onclick={() => printReturnNote()}>
@@ -181,7 +215,7 @@ const printReturnNote = async () => {
 
         <ProductTable deliveryNote={data.deliveryNote} returnUnions={data.returnUnions} />
     </main>
-{:else if printing}
+{:else if printingDeliveryNote  && desiredPrint === 'deliveryNote'}
     <PrintedDeliveryNoteCustomer deliveryNote={{
         id: data.deliveryNote.id,
         displayName: `${data.deliveryNote.customer.displayName}`,
@@ -190,8 +224,9 @@ const printReturnNote = async () => {
         deliveryNoteProducts: data.deliveryNote.deliveryNoteProducts,
         shippingAddress: data.deliveryNote.shippingAddress,
         status: data.deliveryNote.status,
-        shortDescription: data.deliveryNote.shortDescription
+        shortDescription: data.deliveryNote.shortDescription,
     }} />
+{:else if printingInternalDeliveryNote  && desiredPrint === 'internalDeliveryNote'}
     <PrintedDeliveryNoteInternal deliveryNote={{
         id: data.deliveryNote.id,
         displayName: `${data.deliveryNote.customer.displayName}`,
@@ -201,7 +236,9 @@ const printReturnNote = async () => {
         shippingAddress: data.deliveryNote.shippingAddress,
         billingAddress: data.deliveryNote?.billingAddress,
         status: data.deliveryNote.status,
-        shortDescription: data.deliveryNote.shortDescription
+        shortDescription: data.deliveryNote.shortDescription,
+        adultGuests: data.deliveryNote.adultGuests,
+        childGuests: data.deliveryNote.childGuests
     }} />
 {:else if printingReturnNote}
     <PrintedReturnNote deliveryNote={{

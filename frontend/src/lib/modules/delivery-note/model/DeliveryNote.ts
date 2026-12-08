@@ -20,6 +20,10 @@ export interface DeliveryNote {
     status: number,
     shortDescription?: string | null;
     assignment?: string | null;
+    adultGuests?: number | null;
+    childGuests?: number | null;
+    callBefore?: boolean | null;
+    pickupDate?: string | null;
 }
 
 export interface DeliveryNoteProduct {

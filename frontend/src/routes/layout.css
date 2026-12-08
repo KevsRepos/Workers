@@ -87,6 +87,17 @@ body {
     padding-right: env(safe-area-inset-right);
 }
 
+@media print {
+    /* Viewport-height body plus the empty footer would overflow the printable area and add a blank page */
+    body {
+        min-height: 0;
+    }
+
+    footer {
+        display: none;
+    }
+}
+
 @media all and (display-mode: standalone) {
   @supports (padding-top: env(safe-area-inset-top)) {
     .app-header {

@@ -5,8 +5,6 @@ import { company } from '$lib/config/company.js';
 import { productUnits } from "$lib/modules/product/model/Product";
 
 let { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
-
-$inspect(deliveryNote);
 </script>
 
 <div class="page">
@@ -83,13 +81,15 @@ $inspect(deliveryNote);
 
 <style>
 @media print {
-    @page :first {
+    /* Named page so the margin doesn't leak into other print layouts (@page is always global) */
+    @page customer {
         size: A4;
         margin: 20mm;
     }
     .page {
-        min-height: 100vh;
-        break-after: page;
+        page: customer;
+        height: auto;
+        min-height: 0;
     }
     :global(header) {
         display: none;
