@@ -8,12 +8,7 @@ let { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
 </script>
 
 <div class="page">
-
-    <div class="flex justify-end">
-        <img class="logo" src="/img/logo.png" alt="Logo" />
-    </div>
-
-    <div class="flex justify-between items-start" style="margin-bottom: 0.8cm;">
+    <div class="flex justify-between" style="margin-bottom: 0.8cm;">
         <div class="left-side">
             <div class="text-sm border-b-2 w-fit" style="margin-bottom: 0.5cm;">{company.name} — {company.address} — {company.postalCode} {company.city}</div>
             <div class="font-bold">{deliveryNote.displayName}</div>
@@ -24,22 +19,24 @@ let { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
             <div style="white-space: pre-line;">{deliveryNote.shortDescription}</div>
         </div>
 
-        <div class="right-side">        
-            <div class="text-sm text-right" style="margin-bottom: 0.5cm;">            
+        <div class="right-side flex flex-col items-end">
+            <img class="logo" src="/img/logo.png" alt="Logo" />
+
+            <div class="text-sm text-right" style="margin-bottom: 0.5cm;">
                 {company.name || ''}<br />
                 {company.address || ''}<br />
                 {company.postalCode || ''} {company.city || ''}
             </div>
 
-            <div class="text-sm text-right">
+            <div class="text-sm flex flex-col items-end">
                 {#if company.telephone}
-                    Tel.: {company.telephone}<br />
+                    <div>Tel.: {company.telephone}<br /></div>
                 {/if}
                 {#if company.fax}
-                    Fax: {company.fax}<br />
+                    <div>Fax: {company.fax}<br /></div>
                 {/if}
                 {#if company.email}
-                    E-Mail: {company.email}
+                    <div>E-Mail: {company.email}</div>
                 {/if}
             </div>
         </div>
@@ -104,15 +101,15 @@ let { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
         padding-block: 0.1cm;
     }
     .logo {
-        width: 5.5cm;
+        width: 4cm;
         height: auto;
         margin-bottom: .8cm;
     }
     .left-side {
-        width: 10.5cm;
+        /* width: 10.5cm; */
     }
     .right-side {
-        width: 5.5cm;
+        /* width: 5.5cm; */
     }
     tbody {
         font-size: 0.8em;
