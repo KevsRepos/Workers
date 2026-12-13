@@ -1,4 +1,6 @@
 <script lang="ts">
+import Form from "$lib/components/forms/Form.svelte";
+import Input from "$lib/components/forms/Input.svelte";
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
 import { changePassword } from "$lib/modules/account/api";
 
@@ -31,17 +33,12 @@ const saveNewPassword = async () => {
 
 <PageHeadline>Kontoeinstellungen</PageHeadline>
 
-<main class="mx-4">
-    <input bind:value={oldPasswort} class="input mb-2" type="password" placeholder="Altes Passwort"/>
-    {#if errors.oldPassword}<p class="text-red-500 text-sm mb-2">{errors.oldPassword}</p>{/if}
+<main class="mx-auto px-2 lg:max-w-[70vw]">
+    <Form onSubmit={saveNewPassword} formErrors={[errors.form]}>
+        <Input label="Altes Passwort" bind:value={oldPasswort} type="password" error={errors.oldPassword} />
 
-    <input bind:value={newPasswort} class="input mb-2" type="password" placeholder="Neues Passwort" />
-    {#if errors.newPassword}<p class="text-red-500 text-sm mb-2">{errors.newPassword}</p>{/if}
+        <Input label="Neues Passwort" bind:value={newPasswort} type="password" error={errors.newPassword} />
 
-    <input bind:value={confirmNewPasswort} class="input mb-2" type="password" placeholder="Neues Passwort bestätigen" />
-    {#if errors.confirmNewPassword}<p class="text-red-500 text-sm mb-2">{errors.confirmNewPassword}</p>{/if}
-
-    {#if errors.form}<p class="text-red-500 text-sm mb-2">{errors.form}</p>{/if}
-
-    <button class="btn preset-filled" onclick={saveNewPassword}>Speichern</button>
+        <Input label="Neues Passwort bestätigen" bind:value={confirmNewPasswort} type="password" error={errors.confirmNewPassword} />
+    </Form>
 </main>
