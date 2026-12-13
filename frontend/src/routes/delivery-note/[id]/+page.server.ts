@@ -3,7 +3,7 @@ import { error } from '@sveltejs/kit';
 
 export const load = async ({ params, depends }) => {
 
-    const data = await requestWorkers(`delivery-notes/${params.id}/return-unions`).handleErrors({
+    const data = await requestWorkers(`delivery-notes/${params.id}/return-unions`).handleResult({
         DeliveryNoteNotFound: () => error(404, 'Der Lieferschein wurde nicht gefunden.')
     });
 

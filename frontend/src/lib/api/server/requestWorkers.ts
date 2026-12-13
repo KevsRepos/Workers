@@ -51,8 +51,8 @@ export async function sendWorkersRequest(
 }
 
 /**
- * The request is only sent once it is awaited or `handleErrors` is called on it, see `WorkersRequest`.
- * The route (method + endpoint) is spelled out here only: the handlers `handleErrors` requires are derived from it.
+ * The request is only sent once it is awaited or `handleResult` is called on it, see `WorkersRequest`.
+ * The route (method + endpoint) is spelled out here only: the handlers `handleResult` requires are derived from it.
  */
 export const requestWorkers = <const E extends string, const M extends string = 'GET'>(
     endpoint: E,

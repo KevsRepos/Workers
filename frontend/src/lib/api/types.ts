@@ -6,9 +6,9 @@ export interface ApiError<C extends BusinessException> {
 
 /**
  * Result of a request that declares the business errors it can produce; `requestWorkers` unwraps it with
- * `handleErrors` for the handlers it is given.
+ * `handleResult` for the handlers it is given.
  * A failed request carries every error the backend reported (e.g. all violated constraints).
- * `handleErrors` requires a handler for every declared error.
+ * `handleResult` requires a handler for every declared error.
  */
 export type ApiResult<T, C extends BusinessException> =
     | { ok: true; data: T }

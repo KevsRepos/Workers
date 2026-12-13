@@ -1,14 +1,14 @@
 import type { EndpointErrors } from '$lib/api/endpointErrors';
-import { handleErrors, type ErrorHandlers } from '$lib/api/handleErrors';
+import { handleResult, type ErrorHandlers } from '$lib/api/handleResult';
 import type { BusinessException } from '$lib/exceptions/generated/endpointErrors';
 
 /**
  * A request to a backend route that has not been sent yet. Method `M` and endpoint `E` are only there for the type
- * of `handleErrors`: the handlers it requires are derived from the route, so the route is spelled out once, where
+ * of `handleResult`: the handlers it requires are derived from the route, so the route is spelled out once, where
  * the request is created, and api wrapper functions can simply return the request.
  *
  * - `await request` sends it as is: the parsed body, every error ends up on the error page / throws.
- * - `request.handleErrors(handlers)` sends it and passes the business errors the route declares to the handlers.
+ * - `request.handleResult(handlers, onSuccess?)` sends it and passes the business errors the route declares to the handlers.
  */
 export class WorkersRequest<M extends string, E extends string> implements PromiseLike<any> {
     constructor(private readonly send: (withErrors: boolean) => Promise<any>) {}
@@ -28,7 +28,7 @@ export class WorkersRequest<M extends string, E extends string> implements Promi
         return this.then().finally(onfinally);
     }
 
-    async handleErrors(handlers: ErrorHandlers<EndpointErrors<M, E>>): Promise<any> {
-        return handleErrors(await this.send(true), handlers as ErrorHandlers<BusinessException>);
+    async handleResult(handlers: ErrorHandlers<EndpointErrors<M, E>>, onSuccess?: (data: any) => void): Promise<any> {
+        return handleResult(await this.send(true), handlers as ErrorHandlers<BusinessException>, onSuccess);
     }
 }

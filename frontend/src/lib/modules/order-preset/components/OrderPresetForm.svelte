@@ -1,7 +1,12 @@
 <script lang="ts">
+import { goto } from "$app/navigation";
+import Form from "$lib/components/forms/Form.svelte";
 import Input from "$lib/components/forms/Input.svelte";
 import SearchSelectionBox from "$lib/components/forms/SearchSelectionBox.svelte";
+import Main from "$lib/components/layout/Main.svelte";
+import type { ErrorHandlers } from "$lib/api/handleResult";
 import { searchProducts } from "$lib/modules/product/api";
+import type { OrderPresetSaveErrors } from "$lib/modules/order-preset/api";
 import { CircleX } from "@lucide/svelte";
 import { OrderPreset, type OrderPresetItem, type OrderPresetProduct } from "$lib/modules/order-preset/model/OrderPreset";
 
@@ -10,10 +15,12 @@ let {
     onSubmit
 }: {
     orderPreset: OrderPreset;
-    onSubmit: (orderPreset: OrderPreset) => Promise<void>;
+    onSubmit: (orderPreset: OrderPreset) => { handleResult: (handlers: ErrorHandlers<OrderPresetSaveErrors>, onSuccess?: () => void) => Promise<unknown> };
 } = $props();
 
 let name = $state("");
+
+let errors = $state<{ form?: string; name?: string }>({});
 
 let productSearch: HTMLInputElement | null = $state(null);
 let productSearchValue = $state("");
@@ -56,47 +63,56 @@ const removeItem = (index: number) => {
 };
 
 const handleSubmit = async () => {
-    const submittedOrderPreset = new OrderPreset(
+    errors = {};
+
+    await onSubmit(new OrderPreset(
         orderPreset.id,
         name,
         selectedItems.map((product) => ({ id: null, product }))
-    );
-    await onSubmit(submittedOrderPreset);
+    )).handleResult({
+        OrderPresetNameBlank: () => (errors.name = "Bitte einen Namen eingeben."),
+        OrderPresetNameTooLong: () => (errors.name = "Der Name darf höchstens 255 Zeichen lang sein."),
+        OrderPresetNameTooShort: () => (errors.name = "Der Name muss mindestens 2 Zeichen lang sein."),
+        OrderPresetNotFound: () => (errors.form = "Die Bestellvorlage wurde nicht gefunden."),
+        OrderPresetProductNotFound: () => (errors.form = "Eines der Produkte wurde nicht gefunden."),
+        RequestValidationFailed: () => (errors.form = "Bitte alle Felder ausfüllen.")
+    }, () => goto("/delivery-note/order-preset"));
 };
 </script>
 
-<div class="flex flex-col gap-4">
-    <Input
-        label="Name"
-        placeholder="Name der Bestellvorlage"
-        bind:value={name}
-    />
+<Main>
+    <Form onSubmit={handleSubmit} formErrors={[errors.form]}>
+        <Input
+            label="Name"
+            placeholder="Name der Bestellvorlage"
+            bind:value={name}
+            error={errors.name}
+        />
 
-    <SearchSelectionBox 
-        inputElement={productSearch}
-        bind:input={productSearchValue}
-        searchItem={onSearch}
-        items={items}
-        onSelect={selectItem}
-        label="Artikel suchen"
-    >
-        {#snippet content(item, onSelect)}
-            <button type="button" onclick={() => onSelect(item)} class="w-full text-left p-2 hover:bg-gray-200 cursor-pointer">{item.name}</button>
-        {/snippet}
-    </SearchSelectionBox>
+        <SearchSelectionBox
+            inputElement={productSearch}
+            bind:input={productSearchValue}
+            searchItem={onSearch}
+            items={items}
+            onSelect={selectItem}
+            label="Artikel suchen"
+        >
+            {#snippet content(item, onSelect)}
+                <button type="button" onclick={() => onSelect(item)} class="w-full text-left p-2 hover:bg-gray-200 cursor-pointer">{item.name}</button>
+            {/snippet}
+        </SearchSelectionBox>
 
-    <div class="flex flex-col gap-2 mt-2 divider-y overflow-y-auto">
-        {#each selectedItems as product, index (product.id)}
-            <div class="flex row gap-2 justify-between items-center bg-surface-200-800 p-2 rounded">
-                <div class="flex gap-2 items-center">
-                    <button onclick={() => removeItem(index)} type="button" aria-label="Artikel entfernen" title="Artikel entfernen">
-                        <CircleX />
-                    </button>
-                    <div>{product.name}</div>
+        <div class="flex flex-col gap-2 divider-y overflow-y-auto">
+            {#each selectedItems as product, index (product.id)}
+                <div class="flex row gap-2 justify-between items-center bg-surface-200-800 p-2 rounded">
+                    <div class="flex gap-2 items-center">
+                        <button onclick={() => removeItem(index)} type="button" aria-label="Artikel entfernen" title="Artikel entfernen">
+                            <CircleX />
+                        </button>
+                        <div>{product.name}</div>
+                    </div>
                 </div>
-            </div>
-        {/each}
-    </div>
-
-    <button type="button" onclick={handleSubmit} disabled={selectedItems.length === 0 || !name} class="btn preset-filled">Speichern</button>
-</div>
+            {/each}
+        </div>
+    </Form>
+</Main>

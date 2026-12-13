@@ -1,5 +1,4 @@
 <script lang="ts">
-import { goto } from "$app/navigation";
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
 import ProductForm from "$lib/modules/product/components/ProductForm.svelte";
 import { createProduct } from "$lib/modules/product/api";
@@ -16,32 +15,17 @@ let quantityInCrate = $state(1);
 let depositId = $state('');
 let productUnit = $state(0);
 
-let saving = $state(false);
-let error = $state('');
-let success = $state('');
-
-async function handleSave() {
-    saving = true;
-    error = '';
-    success = '';
-
-    try {
-        await createProduct({
-            name,
-            salesPrice: salesPrice !== '' ? Number(salesPrice) : null,
-            sellable,
-            rentable,
-            depositId: depositId || null,
-            quantityInCrate: hasCrate ? Number(quantityInCrate) : null,
-            unit: Number(productUnit)
-        });
-
-        goto('/products/list/all/1');
-    } catch (e: any) {
-        error = e.message || 'Fehler beim Erstellen';
-    } finally {
-        saving = false;
-    }
+// Not async and not awaited: the form needs the unsent request to call `handleResult` on it
+const handleSave = () => {
+    return createProduct({
+        name,
+        salesPrice: salesPrice !== '' ? Number(salesPrice) : null,
+        sellable,
+        rentable,
+        depositId: depositId || null,
+        quantityInCrate: hasCrate ? Number(quantityInCrate) : null,
+        unit: Number(productUnit)
+    });
 }
 </script>
 
@@ -58,7 +42,4 @@ async function handleSave() {
     bind:productUnit
     deposits={data.deposits}
     onSave={handleSave}
-    {saving}
-    {error}
-    {success}
 />

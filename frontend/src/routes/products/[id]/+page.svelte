@@ -20,27 +20,21 @@ let saving = $state(false);
 let error = $state('');
 let success = $state('');
 
-async function handleSave() {
+// Not async and not awaited: the form needs the unsent request to call `handleResult` on it
+const handleSave = () => {
     saving = true;
     error = '';
     success = '';
 
-    try {
-        await updateProduct(data.product.id, {
-            name,
-            salesPrice: salesPrice !== '' ? Number(salesPrice) : null,
-            sellable,
-            rentable,
-            depositId: depositId || null,
-            quantityInCrate: hasCrate ? Number(quantityInCrate) : null,
-            unit: Number(productUnit)
-        });
-        success = 'Gespeichert';
-    } catch (e: any) {
-        error = e.message || 'Fehler beim Speichern';
-    } finally {
-        saving = false;
-    }
+    return updateProduct(data.product.id, {
+        name,
+        salesPrice: salesPrice !== '' ? Number(salesPrice) : null,
+        sellable,
+        rentable,
+        depositId: depositId || null,
+        quantityInCrate: hasCrate ? Number(quantityInCrate) : null,
+        unit: Number(productUnit)
+    });
 }
 </script>
 

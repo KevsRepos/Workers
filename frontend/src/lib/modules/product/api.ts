@@ -1,3 +1,4 @@
+import type { EndpointErrors } from "$lib/api/endpointErrors";
 import { requestWorkers } from "$lib/api/requestWorkers";
 
 export interface ProductInput {
@@ -9,6 +10,9 @@ export interface ProductInput {
     quantityInCrate: number | null;
     unit: number;
 }
+
+/** The business errors saving a product (create or update) can end in. */
+export type ProductSaveErrors = EndpointErrors<"POST", "products"> | EndpointErrors<"PUT", `products/${string}`>;
 
 export const searchProducts = (query: string) =>
     requestWorkers(`products/search?productName=${encodeURIComponent(query)}`, "GET");

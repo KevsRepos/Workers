@@ -18,8 +18,8 @@ const sendWorkersRequest = async (endpoint: string, method: string, body: any, w
 };
 
 /**
- * The request is only sent once it is awaited or `handleErrors` is called on it, see `WorkersRequest`.
- * The route (method + endpoint) is spelled out here only: the handlers `handleErrors` requires are derived from it.
+ * The request is only sent once it is awaited or `handleResult` is called on it, see `WorkersRequest`.
+ * The route (method + endpoint) is spelled out here only: the handlers `handleResult` requires are derived from it.
  * Every failure other than the declared business errors throws, there is no error page on the client.
  */
 export const requestWorkers = <const E extends string, const M extends string = 'GET'>(

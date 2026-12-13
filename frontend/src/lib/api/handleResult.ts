@@ -9,12 +9,18 @@ export type ErrorHandlers<C extends BusinessException, R = unknown> = { [K in C]
  * (in the order the backend reported them) and returns the result of the last handler.
  * There has to be a handler for every declared error, otherwise this does not compile.
  * A handler that throws (`error()`, `redirect()`) stops the processing and keeps its error case out of the return type.
+ * `onSuccess` is called with the data of a successful result, so a caller can tell success from handled errors.
  */
-export const handleErrors = <T, C extends BusinessException, R>(
+export const handleResult = <T, C extends BusinessException, R>(
     result: ApiResult<T, C>,
-    handlers: ErrorHandlers<C, R>
+    handlers: ErrorHandlers<C, R>,
+    onSuccess?: (data: T) => void
 ): T | R => {
-    if (result.ok) return result.data;
+    if (result.ok) {
+        onSuccess?.(result.data);
+
+        return result.data;
+    }
 
     let handled!: R;
 

@@ -2,6 +2,7 @@
 import Form from "$lib/components/forms/Form.svelte";
 import Input from "$lib/components/forms/Input.svelte";
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
+import Main from "$lib/components/layout/Main.svelte";
 import { changePassword } from "$lib/modules/account/api";
 
 let oldPasswort = $state('');
@@ -17,7 +18,7 @@ const saveNewPassword = async () => {
         oldPassword: oldPasswort,
         newPassword: newPasswort,
         confirmNewPassword: confirmNewPasswort,
-    }).handleErrors({
+    }).handleResult({
         AccountNotFound: () => (errors.form = 'Das Konto wurde nicht gefunden.'),
         OldPasswordBlank: () => (errors.oldPassword = 'Bitte das alte Passwort eingeben.'),
         NewPasswordBlank: () => (errors.newPassword = 'Bitte ein neues Passwort eingeben.'),
@@ -33,7 +34,7 @@ const saveNewPassword = async () => {
 
 <PageHeadline>Kontoeinstellungen</PageHeadline>
 
-<main class="mx-auto px-2 lg:max-w-[70vw]">
+<Main>
     <Form onSubmit={saveNewPassword} formErrors={[errors.form]}>
         <Input label="Altes Passwort" bind:value={oldPasswort} type="password" error={errors.oldPassword} />
 
@@ -41,4 +42,4 @@ const saveNewPassword = async () => {
 
         <Input label="Neues Passwort bestätigen" bind:value={confirmNewPasswort} type="password" error={errors.confirmNewPassword} />
     </Form>
-</main>
+</Main>
