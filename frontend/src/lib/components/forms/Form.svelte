@@ -8,7 +8,7 @@ let { children, submitText = "Speichern", formErrors = [], onSubmit } = $props()
     </form-children>
 
     {#each formErrors as error}
-        <p>{error}</p>
+        <p class="text-error-700-300 text-sm">{error}</p>
     {/each}
 
     <button onclick={onSubmit} class="btn preset-filled mt-3" type="button">{submitText}</button>

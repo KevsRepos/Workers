@@ -7,8 +7,9 @@ import Main from "$lib/components/layout/Main.svelte";
 import type { ErrorHandlers } from "$lib/api/handleResult";
 import { searchProducts } from "$lib/modules/product/api";
 import type { OrderPresetSaveErrors } from "$lib/modules/order-preset/api";
-import { CircleX } from "@lucide/svelte";
+import { CircleX, GripVertical } from "@lucide/svelte";
 import { OrderPreset, type OrderPresetItem, type OrderPresetProduct } from "$lib/modules/order-preset/model/OrderPreset";
+import { dragHandle, dragHandleZone } from "svelte-dnd-action";
 
 let {
     orderPreset,
@@ -62,6 +63,10 @@ const removeItem = (index: number) => {
     selectedItems = selectedItems.filter((_, i) => i !== index);
 };
 
+const sortProducts = (event: CustomEvent<{ items: typeof selectedItems }>) => {
+    selectedItems = event.detail.items;
+}
+
 const handleSubmit = async () => {
     errors = {};
 
@@ -72,10 +77,11 @@ const handleSubmit = async () => {
     )).handleResult({
         OrderPresetNameBlank: () => (errors.name = "Bitte einen Namen eingeben."),
         OrderPresetNameTooLong: () => (errors.name = "Der Name darf höchstens 255 Zeichen lang sein."),
-        OrderPresetNameTooShort: () => (errors.name = "Der Name muss mindestens 2 Zeichen lang sein."),
+        OrderPresetNameTooShort: () => (errors.name = "Der Name muss mindestens 3 Zeichen lang sein."),
         OrderPresetNotFound: () => (errors.form = "Die Bestellvorlage wurde nicht gefunden."),
         OrderPresetProductNotFound: () => (errors.form = "Eines der Produkte wurde nicht gefunden."),
-        RequestValidationFailed: () => (errors.form = "Bitte alle Felder ausfüllen.")
+        RequestValidationFailed: () => (errors.form = "Bitte alle Felder ausfüllen."),
+        OrderPresetProductIdsTooFew: () => (errors.form = "Bitte mindestens zwei Artikel auswählen."),
     }, () => goto("/delivery-note/order-preset"));
 };
 </script>
@@ -102,7 +108,12 @@ const handleSubmit = async () => {
             {/snippet}
         </SearchSelectionBox>
 
-        <div class="flex flex-col gap-2 divider-y overflow-y-auto">
+        <div 
+            class="flex flex-col gap-2 divider-y overflow-y-auto"
+            use:dragHandleZone={{ items: selectedItems, flipDurationMs: 150, dropTargetStyle: {}, dropTargetClasses: ['outline', 'outline-dashed'] }}
+            onconsider={sortProducts}
+            onfinalize={sortProducts}
+        >
             {#each selectedItems as product, index (product.id)}
                 <div class="flex row gap-2 justify-between items-center bg-surface-200-800 p-2 rounded">
                     <div class="flex gap-2 items-center">
@@ -110,6 +121,10 @@ const handleSubmit = async () => {
                             <CircleX />
                         </button>
                         <div>{product.name}</div>
+                    </div>
+
+                    <div use:dragHandle class="p-2 touch-none" aria-label="Reihenfolge ändern">
+                        <GripVertical />
                     </div>
                 </div>
             {/each}

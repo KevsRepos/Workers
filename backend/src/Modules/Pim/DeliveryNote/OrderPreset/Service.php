@@ -41,7 +41,11 @@ final class Service
     {
         $orderPreset = $this->factory->create($data->name);
 
+        $position = 1;
+
         foreach ($this->factory->createItems($orderPreset, $data->productIds) as $item) {
+            $item->position = $position++;
+
             $orderPreset->items->add($item);
         }
 
@@ -59,23 +63,33 @@ final class Service
         $orderPreset = $this->getById($id);
 
         $requestedProductIds = array_values(array_unique($data->productIds));
-        $existingItems = [];
+
+        /** @var array<string, OrderPresetItem> $itemsByProductId */
+        $itemsByProductId = [];
+
         foreach ($orderPreset->items as $item) {
-            $existingItems[$item->product->id] = $item;
+            $itemsByProductId[$item->product->id] = $item;
         }
 
-        $productIdsToAdd = array_diff($requestedProductIds, array_keys($existingItems));
+        $productIdsToAdd = array_diff($requestedProductIds, array_keys($itemsByProductId));
 
-        $itemsToAdd = $this->factory->createItems($orderPreset, $productIdsToAdd);
+        foreach ($this->factory->createItems($orderPreset, $productIdsToAdd) as $item) {
+            $orderPreset->items->add($item);
 
-        foreach ($existingItems as $productId => $item) {
+            $itemsByProductId[$item->product->id] = $item;
+        }
+
+        foreach ($itemsByProductId as $productId => $item) {
             if (!in_array($productId, $requestedProductIds, true)) {
                 $orderPreset->items->removeElement($item);
             }
         }
 
-        foreach ($itemsToAdd as $item) {
-            $orderPreset->items->add($item);
+        // The request order is the new order, for existing and new items alike
+        $position = 1;
+
+        foreach ($requestedProductIds as $productId) {
+            $itemsByProductId[$productId]->position = $position++;
         }
 
         $orderPreset->name = $data->name;

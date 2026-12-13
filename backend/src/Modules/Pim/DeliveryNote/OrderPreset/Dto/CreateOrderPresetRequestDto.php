@@ -12,5 +12,6 @@ class CreateOrderPresetRequestDto
 
     /** @var string[] */
     #[Assert\All([new Assert\NotBlank(), new Assert\Type('string')])]
+    #[Assert\Count(min: 2, minMessage: "OrderPresetProductIdsTooFew")]
     public array $productIds = [];
 }
