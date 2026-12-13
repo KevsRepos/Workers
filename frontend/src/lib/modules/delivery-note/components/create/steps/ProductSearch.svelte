@@ -3,10 +3,15 @@ import { browser } from "$app/env";
 import { addProductToDeliveryNote, updateDeliveryNoteProductQuantity } from "$lib/modules/delivery-note/actions";
 import { searchProducts } from "$lib/modules/product/api";
 import { highlightVolumePart } from "$lib/functions/volumeHighlighter";
-import { X } from "@lucide/svelte";
+import { GripVertical, X } from "@lucide/svelte";
 import Checkbox from "$lib/components/forms/Checkbox.svelte";
 import SearchSelectionBox from "$lib/components/forms/SearchSelectionBox.svelte";
 import OrderPresetPicker from "./OrderPresetPicker.svelte";
+import { dragHandle, dragHandleZone, overrideItemIdKeyNameBeforeInitialisingDndZones } from "svelte-dnd-action";
+import { flip } from "svelte/animate";
+
+// Products have no guaranteed `id` (unsaved rows), but `productId` is unique per note
+overrideItemIdKeyNameBeforeInitialisingDndZones("productId");
 
 let { deliveryNoteForm, removedProductIds = [] } = $props();
 
@@ -22,8 +27,6 @@ const removeProduct = (index: number) => {
 
 const getQuantityInputStorage = (): boolean => {
     if(!browser) return false;
-
-    console.log(window.localStorage.getItem('deliveryNoteHideQuantityInput') === '1');
 
     return window.localStorage.getItem('deliveryNoteHideQuantityInput') === '1' ? true : false;
 }
@@ -51,6 +54,10 @@ let searchItems = $state<SearchProduct[]>([]);
 let currentProduct: SearchProduct | null = $state(null);
 
 let orderPresetPickerOpen = $state(false);
+
+const sortProducts = (event: CustomEvent<{ items: typeof deliveryNoteForm.products }>) => {
+    deliveryNoteForm.products = event.detail.items;
+}
 
 const searchProduct = async (event: Event) => {
     clearTimeout(searchTimeout);
@@ -129,17 +136,27 @@ const setQuantity = () => {
     </label>
 {/if}
 
-<div class="flex flex-col gap-2 mt-2 divider-y overflow-y-auto">
-    {#each deliveryNoteForm.products as product, index}
-        <div class="flex row gap-2 justify-between items-center bg-surface-200-800 rounded">
-            <div class="flex gap-2 items-center">
-                <button class="p-2" onclick={() => removeProduct(index)} type="button">
-                    <X />
-                </button>
-                <div>{product.name}</div>
-            </div>
+<div
+    class="flex flex-col gap-2 mt-2 divider-y overflow-y-auto select-none"
+    use:dragHandleZone={{ items: deliveryNoteForm.products, flipDurationMs: 150, dropTargetStyle: {}, dropTargetClasses: ['outline', 'outline-dashed'] }}
+    onconsider={sortProducts}
+    onfinalize={sortProducts}
+>
+    {#each deliveryNoteForm.products as product, index (product.productId)}
+        <div animate:flip="{{duration: 150}}" class="flex row gap-2 justify-between items-center bg-surface-200-800 rounded">
+            <div class="flex row justify-between w-full">
+                <div class="flex gap-2 items-center">
+                    <button class="p-2" onclick={() => removeProduct(index)} type="button">
+                        <X />
+                    </button>
+                    <div>{product.name}</div>
+                </div>
 
-            <input placeholder="Menge" class="input bg-surface-300-700 w-32" type="number" min="1" bind:value={deliveryNoteForm.products[index].quantity} />
+                <input placeholder="Menge" class="input bg-surface-300-700 w-18 md:w-32 m-1" type="number" min="1" bind:value={deliveryNoteForm.products[index].quantity} />
+            </div>
+            <div use:dragHandle class="p-2 touch-none" aria-label="Reihenfolge ändern">
+                <GripVertical />
+            </div>
         </div>
     {/each}
 </div>

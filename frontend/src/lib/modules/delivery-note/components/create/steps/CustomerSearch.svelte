@@ -16,8 +16,6 @@ let {
     autoFocus = false
 } = $props();
 
-$inspect(selectedCustomer);
-
 let searchTimeout: ReturnType<typeof setTimeout>;
 
 let searchItems = $state([]);

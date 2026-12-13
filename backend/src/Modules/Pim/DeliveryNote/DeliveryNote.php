@@ -40,6 +40,7 @@ class DeliveryNote extends Entity
 
     /** @var Collection<int, DeliveryNoteProduct> */
     #[ORM\OneToMany(mappedBy: "deliveryNote", targetEntity: DeliveryNoteProduct::class, cascade: ["persist", "remove"])]
+    #[ORM\OrderBy(["position" => "ASC"])]
     public Collection $deliveryNoteProducts;
 
     #[ORM\ManyToOne(targetEntity: CustomerAddress::class)]

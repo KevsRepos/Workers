@@ -134,6 +134,8 @@ class Factory {
     ): ArrayCollection {
         $entities = new ArrayCollection();
 
+        $position = 1;
+
         foreach ($deliveryNoteProducts as $productDto) {
             $deliveryNoteProduct = new DeliveryNoteProduct();
 
@@ -152,6 +154,8 @@ class Factory {
             $deliveryNoteProduct->product = $this->em->getRepository(Product::class)->find($productDto->productId)
                 ?? throw new ProductNotFoundException();
             $deliveryNoteProduct->quantity = $productDto->quantity;
+
+            $deliveryNoteProduct->position = $position++;
 
             $entities->add($deliveryNoteProduct);
             // $entities[] = $deliveryNoteProduct;

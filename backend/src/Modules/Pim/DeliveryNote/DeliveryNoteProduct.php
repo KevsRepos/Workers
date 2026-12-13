@@ -26,4 +26,7 @@ class DeliveryNoteProduct extends Entity
 
     #[ORM\Column(nullable: true)]
     public ?float $quantity = null;
+
+    #[ORM\Column]
+    public int $position;
 }
