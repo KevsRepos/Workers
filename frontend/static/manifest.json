@@ -5,7 +5,7 @@
 	"display": "standalone",
 	"background_color": "#FFFFFF",
 	"theme_color": "#FFFFFF",
-	"orientation": "portrait-primary",
+	"orientation": "any",
 	"icons": [
 		{
 			"src": "/img/splash_icon512.png",
