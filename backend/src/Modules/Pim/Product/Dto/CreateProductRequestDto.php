@@ -7,16 +7,16 @@ use App\Modules\Pim\Product\ProductUnit;
 
 class CreateProductRequestDto
 {
-    #[Assert\NotBlank]
-    #[Assert\Length(min: 3, max: 255)]
+    #[Assert\NotBlank(message: "ProductNameBlank")]
+    #[Assert\Length(min: 3, max: 255, minMessage: "ProductNameTooShort", maxMessage: "ProductNameTooLong")]
     public string $name;
 
     #[Assert\Type('numeric')]
-    #[Assert\GreaterThanOrEqual(0)]
-    public ?int $salesPrice;
+    #[Assert\GreaterThanOrEqual(0, message: "ProductSalesPriceNegative")]
+    public ?int $salesPrice = null;
 
     // #[Assert\NotBlank]
-    public ?string $depositId;
+    public ?string $depositId = null;
 
     // #[Assert\Type('bool')]
     // public bool $bundable = false;
@@ -27,7 +27,8 @@ class CreateProductRequestDto
     #[Assert\Type('bool')]
     public bool $rentable = false;
 
-    public ?int $quantityInCrate;
+    #[Assert\GreaterThanOrEqual(1, message: "QuantityInCrateTooLow")]
+    public ?int $quantityInCrate = null;
 
     #[Assert\NotBlank]
     public ProductUnit $unit;

@@ -2,9 +2,9 @@
 
 namespace App\Modules\Pim\DeliveryNote\OrderPreset;
 
+use App\Modules\Pim\DeliveryNote\OrderPreset\Exception\OrderPresetProductNotFoundException;
 use App\Modules\Pim\Product\Product;
 use Doctrine\ORM\EntityManagerInterface;
-use InvalidArgumentException;
 
 class Factory
 {
@@ -21,6 +21,7 @@ class Factory
     /**
      * @param string[] $productIds
      * @return OrderPresetItem[]
+     * @throws OrderPresetProductNotFoundException
      */
     public function createItems(OrderPreset $orderPreset, array $productIds): array
     {
@@ -29,7 +30,7 @@ class Factory
         foreach (array_unique($productIds) as $productId) {
             $product = $this->em->getRepository(Product::class)->find($productId);
             if (!$product) {
-                throw new InvalidArgumentException(sprintf('Product "%s" not found', $productId));
+                throw new OrderPresetProductNotFoundException();
             }
 
             $item = new OrderPresetItem();

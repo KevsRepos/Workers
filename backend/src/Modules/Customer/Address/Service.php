@@ -2,12 +2,11 @@
 
 namespace App\Modules\Customer\Address;
 
-use Error;
-use Exception;
 use App\Modules\Customer\Address\Dto\CreateCustomerAddressRequestDto;
 use App\Lib\Success;
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use App\Modules\Customer\Address\Dto\AddressResponseDto;
+use App\Modules\Customer\Address\Exception\CustomerAddressNotFoundException;
+use App\Modules\Customer\Exception\CustomerNotFoundException;
 use App\Modules\Customer\Service as CustomerService;
 
 final class Service
@@ -18,7 +17,10 @@ final class Service
         private CustomerService $customerService,
     ) {}
 
-    public function save(string $customerId, CreateCustomerAddressRequestDto $data): Error|Success
+    /**
+     * @throws CustomerNotFoundException
+     */
+    public function save(string $customerId, CreateCustomerAddressRequestDto $data): Success
     {
         $address = $this->factory->create(
             $data->street,
@@ -29,19 +31,13 @@ final class Service
             $customerId
         );
 
-        try {
-            $this->repo->save($address, true);
+        $this->repo->save($address, true);
 
-            if ($data->standardShippingAddress) {
-                $this->customerService->setDefaultShippingAddress($address);
-            }
-            if ($data->standardBillingAddress) {
-                $this->customerService->setDefaultBillingAddress($address);
-            }
-        } catch (UniqueConstraintViolationException) {
-            return new Error("UniqueConstraintViolation", 400);
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
+        if ($data->standardShippingAddress) {
+            $this->customerService->setDefaultShippingAddress($address);
+        }
+        if ($data->standardBillingAddress) {
+            $this->customerService->setDefaultBillingAddress($address);
         }
 
         return new Success("CustomerAddressCreated", [new AddressResponseDto(
@@ -88,8 +84,12 @@ final class Service
         return $responseAddresses;
     }
 
-    public function getAddress(string $id): ?CustomerAddress
+    /**
+     * @throws CustomerAddressNotFoundException
+     */
+    public function getAddress(string $id): CustomerAddress
     {
-        return $this->repo->find($id);
+        return $this->repo->find($id)
+            ?? throw new CustomerAddressNotFoundException();
     }
 }

@@ -6,16 +6,16 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 class CreateCustomerAddressRequestDto
 {
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: "CustomerAddressStreetBlank")]
     public string $street;
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: "CustomerAddressHouseNumberBlank")]
     public string $houseNumber;
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: "CustomerAddressPostalCodeBlank")]
     public string $postalCode;
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: "CustomerAddressCityBlank")]
     public string $city;
 
     public ?string $country = null;

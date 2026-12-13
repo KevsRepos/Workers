@@ -3,6 +3,7 @@
 namespace App\Modules\TimeTracking;
 
 use App\Modules\Account\Account;
+use App\Modules\Account\Exception\AccountNotFoundException;
 use Doctrine\ORM\EntityManagerInterface;
 
 class Factory
@@ -11,10 +12,14 @@ class Factory
         private EntityManagerInterface $em
     ) {}
 
+    /**
+     * @throws AccountNotFoundException
+     */
     public function createTimeSheet(string $accountId, int $month, int $year): MonthlyTimeSheet
     {
         $timeSheet = new MonthlyTimeSheet();
-        $timeSheet->account = $this->em->getRepository(Account::class)->find($accountId);
+        $timeSheet->account = $this->em->getRepository(Account::class)->find($accountId)
+            ?? throw new AccountNotFoundException();
         $timeSheet->month = $month;
         $timeSheet->year = $year;
 

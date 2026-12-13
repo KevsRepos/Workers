@@ -2,6 +2,10 @@
 
 namespace App\Modules\Account\RefreshToken;
 
+use App\Modules\Account\Exception\AccountNotFoundException;
+use App\Modules\Account\RefreshToken\Exception\RefreshTokenExpiredException;
+use App\Modules\Account\RefreshToken\Exception\RefreshTokenInvalidException;
+use App\Modules\Account\RefreshToken\Exception\RefreshTokenMissingException;
 use App\Modules\Account\RefreshToken\Repository;
 use App\Modules\Account\Service as AccountService;
 use DateTimeImmutable;
@@ -23,12 +27,15 @@ final class Service {
         #[Autowire('%lexik_jwt_authentication.token_ttl%')] private int $jwtTtl,
     ){}
 
+    /**
+     * @throws RefreshTokenMissingException
+     */
     public function logUserOut(Request $request): true
     {
         $cookieRefreshToken = $request->cookies->get('refresh_token');
 
         if(!$cookieRefreshToken) {
-            throw new \Exception('No refresh token found in cookies');
+            throw new RefreshTokenMissingException();
         }
 
         $currentRefreshToken = $this->retrieveRefreshToken($cookieRefreshToken);
@@ -69,18 +76,24 @@ final class Service {
         }
     }
 
+    /**
+     * @throws RefreshTokenMissingException
+     * @throws RefreshTokenInvalidException
+     * @throws RefreshTokenExpiredException
+     * @throws AccountNotFoundException
+     */
     public function createRefreshToken(Request $request, Response $response): string
     {
         $cookieRefreshToken = $request->cookies->get('refresh_token');
 
         if(!$cookieRefreshToken) {
-            throw new \Exception('No refresh token found in cookies');
+            throw new RefreshTokenMissingException();
         }
 
         $currentRefreshToken = $this->retrieveRefreshToken($cookieRefreshToken);
 
         if(!$currentRefreshToken) {
-            throw new \Exception('Invalid refresh token');
+            throw new RefreshTokenInvalidException();
         }
 
         $now = new DateTimeImmutable();
@@ -88,7 +101,7 @@ final class Service {
         if($currentRefreshToken->expires <= $now) {
             $this->deleteOldToken($currentRefreshToken);
 
-            throw new \Exception('Refresh token expired');
+            throw new RefreshTokenExpiredException();
         }
 
         $token = $this->saveRefreshToken($currentRefreshToken->account->id);
@@ -102,6 +115,9 @@ final class Service {
         return $token;
     }
     
+    /**
+     * @throws AccountNotFoundException
+     */
     public function saveRefreshToken(string $accountId): string
     {
         $token = bin2hex(random_bytes(32));

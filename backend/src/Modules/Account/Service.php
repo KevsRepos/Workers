@@ -4,26 +4,29 @@ namespace App\Modules\Account;
 use App\Modules\Account\DTO\UpdateAccountRequestDto;
 use App\Modules\Account\DTO\ChangePasswordRequestDto;
 use App\Modules\Account\DTO\CreateAccountRequestDto;
-use Error;
-use Exception;
+use App\Modules\Account\Exception\AccountEmailAlreadyExistsException;
+use App\Modules\Account\Exception\AccountNotFoundException;
+use App\Modules\Account\Exception\OldPasswordInvalidException;
+use App\Modules\Account\Exception\PasswordsDoNotMatchException;
 use App\Modules\Account\Repository;
 use App\Modules\Account\Factory;
 use App\Lib\Success;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use App\Lib\JWTExtractor;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 
 final class Service {
     public function __construct(
-        private Repository $repo, 
-        private Factory $account, 
+        private Repository $repo,
+        private Factory $account,
         private UserPasswordHasherInterface $hasher,
         private JWTExtractor $jwtExtractor,
-		private JWTTokenManagerInterface $jwtManager,
     ){}
 
-    public function save(CreateAccountRequestDto $data): Error|Success
+    /**
+     * @throws AccountEmailAlreadyExistsException
+     */
+    public function save(CreateAccountRequestDto $data): Success
     {
         $account = $this->account->create(
             $data->emailAddress,
@@ -40,20 +43,20 @@ final class Service {
 
         try {
             $this->repo->save($account, true);
-        } catch(UniqueConstraintViolationException) {
-            return new Error("UniqueConstraintViolation", 400);
-        } catch(Exception $e) {
-            return new Error("Error", 500);
+        } catch (UniqueConstraintViolationException $e) {
+            throw new AccountEmailAlreadyExistsException(previous: $e);
         }
 
         return new Success("AccountCreated");
     }
 
-    public function update(UpdateAccountRequestDto $data): Error|Success
+    /**
+     * @throws AccountNotFoundException
+     * @throws AccountEmailAlreadyExistsException
+     */
+    public function update(UpdateAccountRequestDto $data): Success
     {
-        $account = $this->repo->findOneBy(
-            ['id' => $this->jwtExtractor->getUserId()]
-        );
+        $account = $this->getAccountByAuthId();
 
         !empty($data->emailAddress) && $account->emailAddress = $data->emailAddress;
         !empty($data->firstName) && $account->firstName = $data->firstName;
@@ -64,74 +67,70 @@ final class Service {
                 $account,
                 $data->password
             );
-    
+
             $account->password = $hashedPassword;
         }
 
         try {
             $this->repo->flush();
-        } catch(UniqueConstraintViolationException) {
-            return new Error("UniqueConstraintViolation", 400);
-        } catch(Exception) {
-            return new Error("Error", 500);
+        } catch (UniqueConstraintViolationException $e) {
+            throw new AccountEmailAlreadyExistsException(previous: $e);
         }
 
         return new Success("AccountUpdated");
     }
 
-	public function login(string $emailAddress, string $password): ?string
-	{
-		$account = $this->repo->findOneBy(
-			['emailAddress' => $emailAddress]
-		);
-
-		if (!$account) {
-			return null;
-		}
-
-		if (!$this->hasher->isPasswordValid($account, $password)) {
-			return null;
-		}
-
-		return $this->jwtManager->create($account);
-	}
-
+    /**
+     * @throws AccountNotFoundException
+     */
     public function getAccountByAuthId(): Account
     {
         $account = $this->repo->findOneBy(
             ['id' => $this->jwtExtractor->getUserId()]
         );
 
+        if (!$account) {
+            throw new AccountNotFoundException();
+        }
+
         return $account;
     }
 
-    public function changePassword(ChangePasswordRequestDto $data): Error|Success
+    /**
+     * @throws AccountNotFoundException
+     * @throws OldPasswordInvalidException
+     * @throws PasswordsDoNotMatchException
+     */
+    public function changePassword(ChangePasswordRequestDto $data): Success
     {
-        $account = $this->repo->findOneBy(
-            ['id' => $this->jwtExtractor->getUserId()]
-        );
+        $account = $this->getAccountByAuthId();
 
         if (!$this->hasher->isPasswordValid($account, $data->oldPassword)) {
-            return new Error("OldPasswordInvalid", 400);
+            throw new OldPasswordInvalidException();
         }
 
         if ($data->newPassword !== $data->confirmNewPassword) {
-            return new Error("PasswordsDoNotMatch", 400);
+            throw new PasswordsDoNotMatchException();
         }
 
         $account->password = $this->hasher->hashPassword($account, $data->newPassword);
 
-        try {
-            $this->repo->flush();
-        } catch(Exception) {
-            return new Error("Error", 500);
-        }
+        $this->repo->flush();
 
         return new Success("PasswordChanged");
     }
 
-    public function getAccountById(string $accountId): ?Account
+    /**
+     * @throws AccountNotFoundException
+     */
+    public function getAccountById(string $accountId): Account
     {
-        return $this->repo->find($accountId);
+        $account = $this->repo->find($accountId);
+
+        if (!$account) {
+            throw new AccountNotFoundException();
+        }
+
+        return $account;
     }
 }

@@ -6,12 +6,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 class CreateProductUnionRequestDto
 {
-    #[Assert\NotBlank]
-    #[Assert\Length(min: 2, max: 255)]
+    #[Assert\NotBlank(message: "ProductUnionNameBlank")]
+    #[Assert\Length(min: 2, max: 255, minMessage: "ProductUnionNameTooShort", maxMessage: "ProductUnionNameTooLong")]
     public string $name;
 
     /** @var string[] */
-    #[Assert\NotBlank]
-    #[Assert\Count(min: 2, minMessage: 'Eine Produktvereinigung muss mindestens 2 Produkte enthalten.')]
+    #[Assert\NotBlank(message: "ProductUnionProductsBlank")]
+    #[Assert\Count(min: 2, minMessage: "ProductUnionTooFewProducts")]
+    #[Assert\All([new Assert\NotBlank(), new Assert\Type('string')])]
     public array $productIds;
 }

@@ -2,10 +2,11 @@
 
 namespace App\Modules\Pim\ProductUnion;
 
-use Error;
-use Exception;
+use App\Modules\Pim\Product\Exception\ProductNotFoundException;
 use App\Modules\Pim\ProductUnion\Dto\CreateProductUnionRequestDto;
 use App\Modules\Pim\ProductUnion\Dto\UpdateProductUnionRequestDto;
+use App\Modules\Pim\ProductUnion\Exception\ProductUnionContainsDuplicateProductException;
+use App\Modules\Pim\ProductUnion\Exception\ProductUnionNotFoundException;
 use App\Lib\Success;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 
@@ -16,7 +17,11 @@ final class Service
         private Factory $factory
     ) {}
 
-    public function save(CreateProductUnionRequestDto $data): Error|Success
+    /**
+     * @throws ProductNotFoundException
+     * @throws ProductUnionContainsDuplicateProductException
+     */
+    public function save(CreateProductUnionRequestDto $data): Success
     {
         $productUnion = $this->factory->create($data->name);
 
@@ -25,10 +30,8 @@ final class Service
 
             $products = $this->factory->createProducts($productUnion, $data->productIds);
             $this->repo->saveProducts($products);
-        } catch (UniqueConstraintViolationException) {
-            return new Error("UniqueConstraintViolation", 400);
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
+        } catch (UniqueConstraintViolationException $e) {
+            throw new ProductUnionContainsDuplicateProductException(previous: $e);
         }
 
         return new Success("ProductUnionCreated", ['id' => $productUnion->id]);
@@ -42,16 +45,30 @@ final class Service
         return $this->repo->listAll();
     }
 
-    public function getById(string $id): ?ProductUnion
+    /**
+     * @throws ProductUnionNotFoundException
+     */
+    public function getById(string $id): ProductUnion
     {
-        return $this->repo->findById($id);
+        $productUnion = $this->repo->findById($id);
+
+        if (!$productUnion) {
+            throw new ProductUnionNotFoundException();
+        }
+
+        return $productUnion;
     }
 
-    public function update(string $id, UpdateProductUnionRequestDto $data): Error|Success
+    /**
+     * @throws ProductUnionNotFoundException
+     * @throws ProductNotFoundException
+     * @throws ProductUnionContainsDuplicateProductException
+     */
+    public function update(string $id, UpdateProductUnionRequestDto $data): Success
     {
         $productUnion = $this->repo->findById($id);
         if (!$productUnion) {
-            return new Error("ProductUnionNotFound", 404);
+            throw new ProductUnionNotFoundException();
         }
 
         $productUnion->name = $data->name;
@@ -76,10 +93,8 @@ final class Service
             }
 
             $this->repo->save($productUnion, true);
-        } catch (UniqueConstraintViolationException) {
-            return new Error("UniqueConstraintViolation", 400);
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
+        } catch (UniqueConstraintViolationException $e) {
+            throw new ProductUnionContainsDuplicateProductException(previous: $e);
         }
 
         return new Success("ProductUnionUpdated");

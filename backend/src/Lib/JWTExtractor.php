@@ -2,6 +2,7 @@
 
 namespace App\Lib;
 
+use App\Lib\Exception\UnauthenticatedException;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -9,10 +10,24 @@ class JWTExtractor {
     public function __construct(private TokenStorageInterface $tokenStorage, private JWTTokenManagerInterface $jwtManager)
     {}
 
-    public function getUserId(): ?string
+    /**
+     * @throws UnauthenticatedException
+     */
+    public function getUserId(): string
     {
-        $decodedJwtToken = $this->jwtManager->decode($this->tokenStorage->getToken());
+        $token = $this->tokenStorage->getToken();
 
-        return $decodedJwtToken['id'] ?: null;
+        if ($token === null) {
+            throw new UnauthenticatedException();
+        }
+
+        $decodedJwtToken = $this->jwtManager->decode($token);
+        $id = is_array($decodedJwtToken) ? ($decodedJwtToken['id'] ?? null) : null;
+
+        if (!is_string($id) || $id === '') {
+            throw new UnauthenticatedException();
+        }
+
+        return $id;
     }
 }

@@ -6,12 +6,16 @@ use App\Modules\Pim\Product\ProductUnit;
 
 use Doctrine\ORM\EntityManagerInterface;
 use App\Modules\Pim\Deposit\Deposit;
+use App\Modules\Pim\Deposit\Exception\DepositNotFoundException;
 
 class Factory {
     public function __construct(
         private EntityManagerInterface $em
     ) {}
 
+    /**
+     * @throws DepositNotFoundException
+     */
     public function create(
         string $name,
         ?int $salesPrice,
@@ -26,10 +30,7 @@ class Factory {
         $product->name = $name;
         $product->salesPrice = $salesPrice;
 
-        // Retrieve Deposit entity if depositId is provided
-        $product->deposit = $depositId
-            ? $this->em->getRepository(Deposit::class)->find($depositId)
-            : null;
+        $product->deposit = $this->findDeposit($depositId);
 
         // $product->bundable = $bundable;
         $product->sellable = $sellable;
@@ -37,5 +38,18 @@ class Factory {
         $product->quantityInCrate = $quantityInCrate;
         $product->unit = $unit;
         return $product;
+    }
+
+    /**
+     * @throws DepositNotFoundException
+     */
+    public function findDeposit(?string $depositId): ?Deposit
+    {
+        if (!$depositId) {
+            return null;
+        }
+
+        return $this->em->getRepository(Deposit::class)->find($depositId)
+            ?? throw new DepositNotFoundException();
     }
 }

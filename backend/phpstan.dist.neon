@@ -8,3 +8,17 @@ parameters:
 
     excludePaths:
         - src/Modules/ApiDoc
+
+    exceptions:
+        # Only AppException subclasses are checked: @throws must match what a function really throws.
+        check:
+            missingCheckedExceptionInThrows: true
+            tooWideThrowType: true
+        # Controllers have to declare the AppExceptions they let bubble up (ExceptionListener turns them into the
+        # error response): the frontend build derives the errors of every endpoint from these @throws tags.
+        checkedExceptionClasses:
+            - App\Lib\Exception\AppException
+        # Raised for every route behind the JWT firewall and not part of a single endpoint (the frontend build
+        # ignores it as well), so it does not have to be declared along the call chain.
+        uncheckedExceptionClasses:
+            - App\Lib\Exception\UnauthenticatedException

@@ -8,6 +8,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use App\Modules\Pim\ProductUnion\Dto\CreateProductUnionRequestDto;
 use App\Modules\Pim\ProductUnion\Dto\UpdateProductUnionRequestDto;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use App\Modules\Pim\ProductUnion\Exception\ProductUnionContainsDuplicateProductException;
+use App\Modules\Pim\ProductUnion\Exception\ProductUnionNotFoundException;
+use App\Modules\Pim\Product\Exception\ProductNotFoundException;
 
 class Controller extends AbstractController
 {
@@ -17,6 +20,10 @@ class Controller extends AbstractController
         return $this->json($service->list());
     }
 
+    /**
+     * @throws ProductNotFoundException
+     * @throws ProductUnionContainsDuplicateProductException
+     */
     #[Route('/product-unions', methods: ['POST'])]
     public function create(
         #[MapRequestPayload] CreateProductUnionRequestDto $dto,
@@ -25,23 +32,25 @@ class Controller extends AbstractController
     {
         $result = $service->save($dto);
 
-        if ($result instanceof \Error) {
-            return new JsonResponse($result, $result->getCode());
-        }
-
         return new JsonResponse($result->getResponse(), 201);
     }
 
+    /**
+     * @throws ProductUnionNotFoundException
+     */
     #[Route('/product-unions/{id}', methods: ['GET'])]
     public function getById(string $id, Service $service): JsonResponse
     {
         $result = $service->getById($id);
-        if (!$result) {
-            return new JsonResponse(['error' => 'ProductUnion not found'], 404);
-        }
+
         return $this->json($result);
     }
 
+    /**
+     * @throws ProductNotFoundException
+     * @throws ProductUnionContainsDuplicateProductException
+     * @throws ProductUnionNotFoundException
+     */
     #[Route('/product-unions/{id}', methods: ['PUT'])]
     public function update(
         string $id,
@@ -50,9 +59,7 @@ class Controller extends AbstractController
     ): JsonResponse
     {
         $result = $service->update($id, $dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
+
         return new JsonResponse($result->getMessage(), 200);
     }
 }

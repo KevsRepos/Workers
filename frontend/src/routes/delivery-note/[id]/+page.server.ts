@@ -1,10 +1,13 @@
 import { requestWorkers } from '$lib/api/server/requestWorkers';
+import { error } from '@sveltejs/kit';
 
 export const load = async ({ params, depends }) => {
 
-    const res = await requestWorkers(`delivery-notes/${params.id}/return-unions`);
+    const data = await requestWorkers(`delivery-notes/${params.id}/return-unions`).handleErrors({
+        DeliveryNoteNotFound: () => error(404, 'Der Lieferschein wurde nicht gefunden.')
+    });
 
     depends('delivery-note:return-unions');
 
-    return { deliveryNote: res.deliveryNote, returnUnions: res.returnUnions };
+    return { deliveryNote: data.deliveryNote, returnUnions: data.returnUnions };
 }

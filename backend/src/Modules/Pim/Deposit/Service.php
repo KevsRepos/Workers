@@ -2,12 +2,9 @@
 
 namespace App\Modules\Pim\Deposit;
 
-use Error;
-use Exception;
 use App\Modules\Pim\Deposit\Dto\CreateDepositRequestDto;
 use App\Modules\Pim\Deposit\Repository;
 use App\Lib\Success;
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Component\Uid\Uuid;
 
 final class Service
@@ -17,20 +14,14 @@ final class Service
         private Factory $factory
     ) {}
 
-    public function save(CreateDepositRequestDto $data): Error|Success
+    public function save(CreateDepositRequestDto $data): Success
     {
         $deposit = $this->factory->create(
             $data->singleAmount,
             $data->crateAmount
         );
 
-        try {
-            $this->repo->save($deposit, true);
-        } catch(UniqueConstraintViolationException) {
-            return new Error("UniqueConstraintViolation", 400);
-        } catch(Exception $e) {
-            return new Error("Error", 500);
-        }
+        $this->repo->save($deposit, true);
 
         return new Success("DepositCreated");
     }

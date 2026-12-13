@@ -2,10 +2,15 @@
 
 namespace App\Modules\TimeTracking;
 
-use Error;
-use Exception;
 use App\Lib\JWTExtractor;
 use App\Lib\Success;
+use App\Modules\TimeTracking\Exception\TimeSheetEntryAlreadyExistsForDayException;
+use App\Modules\TimeTracking\Exception\TimeSheetEntryNotFoundException;
+use App\Modules\TimeTracking\Exception\InvalidTimeSheetEntryDateException;
+use App\Modules\TimeTracking\Exception\InvalidTimeSheetEntryTypeException;
+use App\Modules\TimeTracking\Exception\TimeSheetAlreadyExistsException;
+use App\Modules\TimeTracking\Exception\TimeSheetNotFoundException;
+use App\Modules\Account\Exception\AccountNotFoundException;
 use App\Modules\TimeTracking\Dto\CreateMonthlyTimeSheetRequestDto;
 use App\Modules\TimeTracking\Dto\CreateMonthlyTimeSheetEntryRequestDto;
 use App\Modules\TimeTracking\Dto\UpdateMonthlyTimeSheetEntryRequestDto;
@@ -23,28 +28,26 @@ final class Service
         private AccountService $accountService
     ) {}
 
-    public function createTimeSheet(CreateMonthlyTimeSheetRequestDto $data): Error|Success
+    /**
+     * @throws AccountNotFoundException
+     * @throws TimeSheetAlreadyExistsException
+     */
+    public function createTimeSheet(CreateMonthlyTimeSheetRequestDto $data): Success
     {
         $accountId = $this->jwtExtractor->getUserId();
-
-        if (!$accountId) {
-            return new Error("Unauthorized", 401);
-        }
 
         $existing = $this->repo->findByAccountMonthYear($accountId, $data->month, $data->year);
 
         if ($existing) {
-            return new Error("TimeSheetAlreadyExists", 400);
+            throw new TimeSheetAlreadyExistsException();
         }
 
         $timeSheet = $this->factory->createTimeSheet($accountId, $data->month, $data->year);
 
         try {
             $this->repo->save($timeSheet, true);
-        } catch (UniqueConstraintViolationException) {
-            return new Error("TimeSheetAlreadyExists", 400);
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
+        } catch (UniqueConstraintViolationException $e) {
+            throw new TimeSheetAlreadyExistsException(previous: $e);
         }
 
         return new Success("TimeSheetCreated", ['id' => $timeSheet->id]);
@@ -126,6 +129,9 @@ final class Service
         return $this->repo->findYearsByAccount($accountId);
     }
 
+    /**
+     * @throws AccountNotFoundException
+     */
     public function getByYearMonth(int $year, int $month): ?MonthlyTimeSheetResponseDto
     {
         $accountId = $this->jwtExtractor->getUserId();
@@ -161,84 +167,134 @@ final class Service
         return $this->repo->findByAccountAndYear($accountId, $year);
     }
 
-    public function createEntry(string $timeSheetId, CreateMonthlyTimeSheetEntryRequestDto $data): Error|Success
+    /**
+     * @throws TimeSheetNotFoundException
+     * @throws InvalidTimeSheetEntryTypeException
+     * @throws InvalidTimeSheetEntryDateException
+     * @throws TimeSheetEntryAlreadyExistsForDayException
+     */
+    public function createEntry(string $timeSheetId, CreateMonthlyTimeSheetEntryRequestDto $data): Success
     {
-        $timeSheet = $this->repo->findById($timeSheetId);
-        if (!$timeSheet) {
-            return new Error("TimeSheetNotFound", 404);
-        }
+        $timeSheet = $this->getOwnTimeSheet($timeSheetId);
 
         if ($data->type !== null) {
             $entry = $this->factory->createEntryForType(
                 $timeSheet,
                 (int) $data->day,
-                TimeSheetEntryType::from($data->type)
+                $this->parseEntryType($data->type)
             );
         } else {
             $entry = $this->factory->createEntry(
                 $timeSheet,
                 (int) $data->day,
-                new \DateTimeImmutable($data->start),
+                $this->parseEntryDate($data->start),
                 (int) $data->breakDuration,
-                new \DateTimeImmutable($data->end)
+                $this->parseEntryDate($data->end)
             );
         }
 
         try {
             $this->repo->saveEntry($entry, true);
-        } catch (UniqueConstraintViolationException) {
-            return new Error("EntryAlreadyExistsForDay", 400);
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
+        } catch (UniqueConstraintViolationException $e) {
+            throw new TimeSheetEntryAlreadyExistsForDayException(previous: $e);
         }
 
         return new Success("EntryCreated", ['id' => $entry->id]);
     }
 
-    public function updateEntry(string $entryId, UpdateMonthlyTimeSheetEntryRequestDto $data): Error|Success
+    /**
+     * @throws TimeSheetEntryNotFoundException
+     * @throws InvalidTimeSheetEntryTypeException
+     * @throws InvalidTimeSheetEntryDateException
+     * @throws TimeSheetEntryAlreadyExistsForDayException
+     */
+    public function updateEntry(string $entryId, UpdateMonthlyTimeSheetEntryRequestDto $data): Success
     {
-        $entry = $this->repo->findEntryById($entryId);
-        if (!$entry) {
-            return new Error("EntryNotFound", 404);
-        }
+        $entry = $this->getOwnEntry($entryId);
 
         if ($data->type !== null) {
-            $entry->type = TimeSheetEntryType::from($data->type);
+            $entry->type = $this->parseEntryType($data->type);
             $entry->start = null;
             $entry->breakDuration = null;
             $entry->end = null;
         } else {
             $entry->day = (int) $data->day;
-            $entry->start = new \DateTimeImmutable($data->start);
+            $entry->start = $this->parseEntryDate($data->start);
             $entry->breakDuration = (int) $data->breakDuration;
-            $entry->end = new \DateTimeImmutable($data->end);
+            $entry->end = $this->parseEntryDate($data->end);
             $entry->type = TimeSheetEntryType::WORK;
         }
 
         try {
             $this->repo->saveEntry($entry, true);
-        } catch (UniqueConstraintViolationException) {
-            return new Error("EntryAlreadyExistsForDay", 400);
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
+        } catch (UniqueConstraintViolationException $e) {
+            throw new TimeSheetEntryAlreadyExistsForDayException(previous: $e);
         }
 
         return new Success("EntryUpdated");
     }
 
-    public function deleteEntry(string $entryId): Error|Success
+    /**
+     * @throws TimeSheetEntryNotFoundException
+     */
+    public function deleteEntry(string $entryId): Success
     {
-        $entry = $this->repo->findEntryById($entryId);
-        if (!$entry) {
-            return new Error("EntryNotFound", 404);
-        }
+        $entry = $this->getOwnEntry($entryId);
 
-        try {
-            $this->repo->removeEntry($entry, true);
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
-        }
+        $this->repo->removeEntry($entry, true);
 
         return new Success("EntryDeleted");
+    }
+
+    /**
+     * A time sheet of another account is reported as not found, so its existence is not revealed.
+     * @throws TimeSheetNotFoundException
+     */
+    private function getOwnTimeSheet(string $timeSheetId): MonthlyTimeSheet
+    {
+        $timeSheet = $this->repo->findById($timeSheetId);
+
+        if (!$timeSheet || $timeSheet->account->id !== $this->jwtExtractor->getUserId()) {
+            throw new TimeSheetNotFoundException();
+        }
+
+        return $timeSheet;
+    }
+
+    /**
+     * @throws TimeSheetEntryNotFoundException
+     */
+    private function getOwnEntry(string $entryId): MonthlyTimeSheetEntry
+    {
+        $entry = $this->repo->findEntryById($entryId);
+
+        if (!$entry || $entry->monthlyTimeSheet->account->id !== $this->jwtExtractor->getUserId()) {
+            throw new TimeSheetEntryNotFoundException();
+        }
+
+        return $entry;
+    }
+
+    /**
+     * @throws InvalidTimeSheetEntryTypeException
+     */
+    private function parseEntryType(int $type): TimeSheetEntryType
+    {
+        return TimeSheetEntryType::tryFrom($type)
+            ?? throw new InvalidTimeSheetEntryTypeException();
+    }
+
+    /**
+     * @throws InvalidTimeSheetEntryDateException
+     */
+    private function parseEntryDate(?string $date): \DateTimeImmutable
+    {
+        // date_create_immutable() returns false on malformed input instead of throwing
+        if ($date === null) {
+            throw new InvalidTimeSheetEntryDateException();
+        }
+
+        return date_create_immutable($date)
+            ?: throw new InvalidTimeSheetEntryDateException();
     }
 }

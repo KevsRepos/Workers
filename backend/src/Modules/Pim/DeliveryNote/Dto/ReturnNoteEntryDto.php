@@ -7,7 +7,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 class ReturnNoteEntryDto
 {
     /** @var string[] */
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: "ReturnNoteEntryProductsBlank")]
     public array $deliveryNoteProductIds;
 
     public ?int $returnedTotal = null;

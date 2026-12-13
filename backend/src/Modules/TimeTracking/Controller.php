@@ -9,18 +9,27 @@ use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use App\Modules\TimeTracking\Dto\CreateMonthlyTimeSheetRequestDto;
 use App\Modules\TimeTracking\Dto\CreateMonthlyTimeSheetEntryRequestDto;
 use App\Modules\TimeTracking\Dto\UpdateMonthlyTimeSheetEntryRequestDto;
+use App\Modules\Account\Exception\AccountNotFoundException;
+use App\Modules\TimeTracking\Exception\InvalidTimeSheetEntryDateException;
+use App\Modules\TimeTracking\Exception\InvalidTimeSheetEntryTypeException;
+use App\Modules\TimeTracking\Exception\TimeSheetAlreadyExistsException;
+use App\Modules\TimeTracking\Exception\TimeSheetEntryAlreadyExistsForDayException;
+use App\Modules\TimeTracking\Exception\TimeSheetEntryNotFoundException;
+use App\Modules\TimeTracking\Exception\TimeSheetNotFoundException;
 
 class Controller extends AbstractController
 {
+    /**
+     * @throws AccountNotFoundException
+     * @throws TimeSheetAlreadyExistsException
+     */
     #[Route('/time-sheets/current/create', methods: ['POST'])]
     public function createTimeSheet(
         #[MapRequestPayload] CreateMonthlyTimeSheetRequestDto $dto,
         Service $service
     ): JsonResponse {
         $result = $service->createTimeSheet($dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
+
         return new JsonResponse($result->getResponse(), 201);
     }
 
@@ -44,6 +53,9 @@ class Controller extends AbstractController
         return $this->json($service->listByYear($year));
     }
 
+    /**
+     * @throws AccountNotFoundException
+     */
     #[Route('/time-sheets/{year}/{month}', methods: ['GET'], requirements: ['year' => '\d+', 'month' => '\d+'])]
     public function getByYearMonth(int $year, int $month, Service $service): JsonResponse
     {
@@ -61,6 +73,12 @@ class Controller extends AbstractController
     //     return $this->json($service->normalizeMonthlyTimeSheetEntries($timeSheet));
     // }
 
+    /**
+     * @throws InvalidTimeSheetEntryDateException
+     * @throws InvalidTimeSheetEntryTypeException
+     * @throws TimeSheetEntryAlreadyExistsForDayException
+     * @throws TimeSheetNotFoundException
+     */
     #[Route('/time-sheets/{id}/entries', methods: ['POST'])]
     public function createEntry(
         string $id,
@@ -68,12 +86,16 @@ class Controller extends AbstractController
         Service $service
     ): JsonResponse {
         $result = $service->createEntry($id, $dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
+
         return new JsonResponse($result->getResponse(), 201);
     }
 
+    /**
+     * @throws InvalidTimeSheetEntryDateException
+     * @throws InvalidTimeSheetEntryTypeException
+     * @throws TimeSheetEntryAlreadyExistsForDayException
+     * @throws TimeSheetEntryNotFoundException
+     */
     #[Route('/time-sheets/entries/{id}', methods: ['PUT'])]
     public function updateEntry(
         string $id,
@@ -81,19 +103,18 @@ class Controller extends AbstractController
         Service $service
     ): JsonResponse {
         $result = $service->updateEntry($id, $dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
+
         return new JsonResponse($result->getMessage(), 200);
     }
 
+    /**
+     * @throws TimeSheetEntryNotFoundException
+     */
     #[Route('/time-sheets/entries/{id}', methods: ['DELETE'])]
     public function deleteEntry(string $id, Service $service): JsonResponse
     {
         $result = $service->deleteEntry($id);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
+
         return new JsonResponse($result->getMessage(), 200);
     }
 }

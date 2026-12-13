@@ -10,6 +10,7 @@ use App\Modules\Customer\Dto\CreateCustomerRequestDto;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 
 use Symfony\Component\HttpFoundation\Request;
+use App\Modules\Customer\Exception\CustomerNotFoundException;
 
 class Controller extends AbstractController
 {
@@ -21,13 +22,12 @@ class Controller extends AbstractController
         return $this->json($customers);
     }
 
+    /**
+     * @throws CustomerNotFoundException
+     */
     #[Route('/customer/{customerId}', methods: ['GET'])]
     public function getCustomer(string $customerId, Service $service): JsonResponse {
-        $entity = $service->findById($customerId);
-
-        if(!$entity) {
-            return $this->json([], 404);
-        }
+        $entity = $service->getById($customerId);
 
         $customer = $service->createCustomerResponse($entity);
 
@@ -52,9 +52,6 @@ class Controller extends AbstractController
     ): JsonResponse
     {
         $result = $service->save($dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse($result, $result->getCode());
-        }
 
         $res = $result->getResponse();
 

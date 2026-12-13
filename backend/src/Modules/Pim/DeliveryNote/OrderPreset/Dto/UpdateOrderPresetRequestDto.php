@@ -6,8 +6,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 class UpdateOrderPresetRequestDto
 {
-    #[Assert\NotBlank]
-    #[Assert\Length(max: 255)]
+    #[Assert\NotBlank(message: "OrderPresetNameBlank")]
+    #[Assert\Length(min: 2, minMessage: "OrderPresetNameTooShort", max: 255, maxMessage: "OrderPresetNameTooLong")]
     public string $name;
 
     /** @var string[] */

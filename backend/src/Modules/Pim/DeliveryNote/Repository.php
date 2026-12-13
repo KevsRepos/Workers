@@ -5,6 +5,7 @@ namespace App\Modules\Pim\DeliveryNote;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Common\Collections\ArrayCollection;
+use App\Modules\Pim\DeliveryNote\Exception\InvalidDeliveryNoteProductIdsException;
 
 /**
  * @extends ServiceEntityRepository<DeliveryNote>
@@ -90,12 +91,13 @@ class Repository extends ServiceEntityRepository
 
     /**
      * @param string[] $deliveryNoteProductIds
+     * @throws InvalidDeliveryNoteProductIdsException
      */
-    public function removeDeliveryNoteProducts(DeliveryNote $deliveryNote, array $deliveryNoteProductIds): bool
+    public function removeDeliveryNoteProducts(DeliveryNote $deliveryNote, array $deliveryNoteProductIds): true
     {
         $entities = $this->findDeliveryNoteProducts($deliveryNote, $deliveryNoteProductIds);
         if (count($entities) !== count($deliveryNoteProductIds)) {
-            return false;
+            throw new InvalidDeliveryNoteProductIdsException();
         }
 
         foreach ($entities as $entity) {

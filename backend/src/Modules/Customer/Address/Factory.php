@@ -3,6 +3,7 @@
 namespace App\Modules\Customer\Address;
 
 use App\Modules\Customer\Customer;
+use App\Modules\Customer\Exception\CustomerNotFoundException;
 use Doctrine\ORM\EntityManagerInterface;
 
 class Factory
@@ -11,6 +12,9 @@ class Factory
         private EntityManagerInterface $em
     ) {}
 
+    /**
+     * @throws CustomerNotFoundException
+     */
     public function create(
         string $street,
         string $houseNumber,
@@ -27,9 +31,13 @@ class Factory
         $address->country = $country;
 
         // Find Customer entity by raw ID
-        $address->customer = $customerId
-            ? $this->em->getRepository(Customer::class)->find($customerId)
-            : null;
+        $customer = $this->em->getRepository(Customer::class)->find($customerId);
+
+        if (!$customer) {
+            throw new CustomerNotFoundException();
+        }
+
+        $address->customer = $customer;
 
         return $address;
     }

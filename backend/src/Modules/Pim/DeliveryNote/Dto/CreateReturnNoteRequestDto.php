@@ -6,11 +6,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 class CreateReturnNoteRequestDto
 {
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: "ReturnNoteDeliveryNoteBlank")]
     public string $deliveryNoteId;
 
     /** @var ReturnNoteEntryDto[] */
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: "ReturnNoteEntriesBlank")]
     #[Assert\Valid]
     public array $returnNoteEntries;
 }

@@ -2,27 +2,26 @@
 
 namespace App\Modules\Pim\Product;
 
-use Error;
-use Exception;
 use App\Modules\Pim\Product\Dto\CreateProductRequestDto;
 use App\Modules\Pim\Product\Dto\UpdateProductRequestDto;
 use App\Modules\Pim\Product\Dto\ProductResponseDto;
 use App\Modules\Pim\Product\Dto\ProductDetailResponseDto;
+use App\Modules\Pim\Deposit\Exception\DepositNotFoundException;
+use App\Modules\Pim\Product\Exception\ProductNotFoundException;
 use App\Modules\Pim\Product\Repository;
 use App\Modules\Pim\Product\Product;
 use App\Lib\Success;
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
-
-use Doctrine\ORM\EntityManagerInterface;
 
 final class Service {
     public function __construct(
         private Repository $repo,
         private Factory $factory,
-        private EntityManagerInterface $em
     ) {}
 
-    public function save(CreateProductRequestDto $data): Error|Success
+    /**
+     * @throws DepositNotFoundException
+     */
+    public function save(CreateProductRequestDto $data): Success
     {
         $product = $this->factory->create(
             $data->name,
@@ -35,13 +34,7 @@ final class Service {
             $data->unit
         );
 
-        try {
-            $this->repo->save($product, true);
-        } catch(UniqueConstraintViolationException) {
-            return new Error("UniqueConstraintViolation", 400);
-        } catch(Exception $e) {
-            return new Error($e->getMessage(), 500);
-        }
+        $this->repo->save($product, true);
 
         return new Success("ProductCreated");
     }
@@ -54,12 +47,15 @@ final class Service {
         return $this->repo->search($query);
     }
 
-    public function getById(string $id): ?ProductDetailResponseDto
+    /**
+     * @throws ProductNotFoundException
+     */
+    public function getById(string $id): ProductDetailResponseDto
     {
         $product = $this->repo->findById($id);
 
         if (!$product) {
-            return null;
+            throw new ProductNotFoundException();
         }
 
         return $this->createProductResponse($product);
@@ -85,11 +81,15 @@ final class Service {
         );
     }
 
-    public function update(string $id, UpdateProductRequestDto $data): Error|Success
+    /**
+     * @throws ProductNotFoundException
+     * @throws DepositNotFoundException
+     */
+    public function update(string $id, UpdateProductRequestDto $data): Success
     {
         $product = $this->repo->findById($id);
         if (!$product) {
-            return new Error("ProductNotFound", 404);
+            throw new ProductNotFoundException();
         }
 
         $product->name = $data->name;
@@ -97,19 +97,11 @@ final class Service {
         $product->sellable = $data->sellable;
         $product->rentable = $data->rentable;
         $product->quantityInCrate = $data->quantityInCrate;
-        $product->deposit = $data->depositId
-            ? $this->em->getRepository(\App\Modules\Pim\Deposit\Deposit::class)->find($data->depositId)
-            : null;
+        $product->deposit = $this->factory->findDeposit($data->depositId);
 
         $product->unit = $data->unit;
 
-        try {
-            $this->repo->save($product, true);
-        } catch (UniqueConstraintViolationException) {
-            return new Error("UniqueConstraintViolation", 400);
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
-        }
+        $this->repo->save($product, true);
 
         return new Success("ProductUpdated");
     }

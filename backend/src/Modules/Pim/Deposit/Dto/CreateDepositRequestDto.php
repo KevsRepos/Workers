@@ -6,10 +6,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 class CreateDepositRequestDto
 {
-    #[Assert\NotBlank]
-    #[Assert\GreaterThanOrEqual(0)]
+    #[Assert\NotBlank(message: "DepositSingleAmountBlank")]
+    #[Assert\GreaterThanOrEqual(0, message: "DepositSingleAmountNegative")]
     public int $singleAmount;
 
-    #[Assert\GreaterThanOrEqual(0)]
+    #[Assert\GreaterThanOrEqual(0, message: "DepositCrateAmountNegative")]
     public ?int $crateAmount = null;
 }

@@ -1,12 +1,13 @@
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, loadEnv } from 'vite';
+import endpointErrorsSync from './vite-plugins/endpointErrorsSync';
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
 
     return {
-        plugins: [tailwindcss(), sveltekit()],
+        plugins: [tailwindcss(), sveltekit(), endpointErrorsSync()],
         server: {
             host: true,
             proxy: {

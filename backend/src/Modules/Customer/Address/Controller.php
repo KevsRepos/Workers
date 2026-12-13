@@ -9,6 +9,8 @@ use App\Modules\Customer\Address\Service;
 use App\Modules\Customer\Address\Dto\CreateCustomerAddressRequestDto;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use App\Modules\Customer\Address\Exception\CustomerAddressNotFoundException;
+use App\Modules\Customer\Exception\CustomerNotFoundException;
 
 class Controller extends AbstractController
 {
@@ -26,6 +28,9 @@ class Controller extends AbstractController
         return $this->json($addresses);
     }
 
+    /**
+     * @throws CustomerAddressNotFoundException
+     */
     #[Route('/customer-addresses/{id}', methods: ['GET'])]
     public function showAddress(Service $service, string $id): JsonResponse
     {
@@ -33,6 +38,9 @@ class Controller extends AbstractController
         return $this->json($address);
     }
 
+    /**
+     * @throws CustomerNotFoundException
+     */
     #[Route('/customer-address/{customerId}', methods: ['POST'])]
     public function createAddress(
         string $customerId,
@@ -41,10 +49,7 @@ class Controller extends AbstractController
     ): JsonResponse
     {
         $result = $service->save($customerId, $dto);
-        
-        if ($result instanceof \Error) {
-            return new JsonResponse($result, $result->getCode());
-        }
+
         return new JsonResponse($result->getResponse(), 201);
     }
 }

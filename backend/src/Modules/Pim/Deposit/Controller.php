@@ -24,10 +24,6 @@ class Controller extends AbstractController
     ): JsonResponse
     {
         $result = $service->save($dto);
-        
-        if ($result instanceof \Error) {
-            return new JsonResponse($result, $result->getCode());
-        }
 
         return new JsonResponse($result->getMessage(), 201);
     }

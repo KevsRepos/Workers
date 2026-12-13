@@ -2,6 +2,7 @@
 namespace App\Modules\Account\RefreshToken;
 
 use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationSuccessEvent;
+use App\Modules\Account\Exception\AccountNotFoundException;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use App\Modules\Account\RefreshToken\Service;
 
@@ -18,6 +19,9 @@ class AuthenticationSuccessListener implements EventSubscriberInterface
         ];
     }
 
+    /**
+     * @throws AccountNotFoundException
+     */
     public function onAuthenticationSuccess(AuthenticationSuccessEvent $event): void
     {
         $user = $event->getUser();

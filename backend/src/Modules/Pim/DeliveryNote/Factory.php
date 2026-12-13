@@ -5,9 +5,15 @@ namespace App\Modules\Pim\DeliveryNote;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Modules\Customer\Address\CustomerAddress;
+use App\Modules\Customer\Address\Exception\CustomerAddressDoesNotBelongToCustomerException;
+use App\Modules\Customer\Address\Exception\CustomerAddressNotFoundException;
 use App\Modules\Customer\Customer;
+use App\Modules\Customer\Exception\CustomerNotFoundException;
+use App\Modules\Pim\Product\Exception\ProductNotFoundException;
 use App\Modules\Pim\Product\Product;
 use App\Modules\Pim\DeliveryNote\Dto\DeliveryNoteProductDto;
+use App\Modules\Pim\DeliveryNote\Exception\DeliveryNoteProductDoesNotBelongToDeliveryNoteException;
+use App\Modules\Pim\DeliveryNote\Exception\InvalidDeliveryNoteDateException;
 use Doctrine\Common\Collections\ArrayCollection;
 
 class Factory {
@@ -15,6 +21,12 @@ class Factory {
         private EntityManagerInterface $em
     ) {}
 
+    /**
+     * @throws CustomerNotFoundException
+     * @throws CustomerAddressNotFoundException
+     * @throws CustomerAddressDoesNotBelongToCustomerException
+     * @throws InvalidDeliveryNoteDateException
+     */
     public function createNewDeliveryNote(
         string $customerId,
         string $deliveryDate,
@@ -31,9 +43,10 @@ class Factory {
     ): DeliveryNote {
         $deliveryNote = new DeliveryNote();
 
-        $deliveryNote->customer = $this->em->getRepository(Customer::class)->find($customerId);
-        $deliveryNote->deliveryDate = new DateTimeImmutable($deliveryDate);
-        $deliveryNote->pickupDate = $pickupDate !== null ? new DateTimeImmutable($pickupDate) : null;
+        $deliveryNote->customer = $this->em->getRepository(Customer::class)->find($customerId)
+            ?? throw new CustomerNotFoundException();
+        $deliveryNote->deliveryDate = $this->parseDate($deliveryDate);
+        $deliveryNote->pickupDate = $pickupDate !== null ? $this->parseDate($pickupDate) : null;
         $deliveryNote->delivery = $delivery;
         $deliveryNote->status = DeliveryNoteStatus::OPEN;
         $deliveryNote->shortDescription = $shortDescription;
@@ -41,11 +54,11 @@ class Factory {
         $deliveryNote->assignment = $assignment;
 
         if ($shippingAddressId !== null) {
-            $deliveryNote->shippingAddress = $this->em->getRepository(CustomerAddress::class)->find($shippingAddressId);
+            $deliveryNote->shippingAddress = $this->findAddressOfCustomer($shippingAddressId, $deliveryNote->customer);
         }
 
         if ($billingAddressId !== null) {
-            $deliveryNote->billingAddress = $this->em->getRepository(CustomerAddress::class)->find($billingAddressId);
+            $deliveryNote->billingAddress = $this->findAddressOfCustomer($billingAddressId, $deliveryNote->customer);
         }
 
         $deliveryNote->adultGuests = $adultGuests;
@@ -53,6 +66,32 @@ class Factory {
         $deliveryNote->callBefore = $callBefore;
 
         return $deliveryNote;
+    }
+
+    /**
+     * @throws InvalidDeliveryNoteDateException
+     */
+    public function parseDate(string $date): DateTimeImmutable
+    {
+        // date_create_immutable() returns false on malformed input instead of throwing
+        return date_create_immutable($date)
+            ?: throw new InvalidDeliveryNoteDateException();
+    }
+
+    /**
+     * @throws CustomerAddressNotFoundException
+     * @throws CustomerAddressDoesNotBelongToCustomerException
+     */
+    public function findAddressOfCustomer(string $addressId, Customer $customer): CustomerAddress
+    {
+        $address = $this->em->getRepository(CustomerAddress::class)->find($addressId)
+            ?? throw new CustomerAddressNotFoundException();
+
+        if ($address->customer->id !== $customer->id) {
+            throw new CustomerAddressDoesNotBelongToCustomerException();
+        }
+
+        return $address;
     }
 
     public function createDeliveryNote(
@@ -87,6 +126,7 @@ class Factory {
     /**
      * @param DeliveryNoteProductDto[] $deliveryNoteProducts
      * @return ArrayCollection<int, DeliveryNoteProduct>
+     * @throws ProductNotFoundException
      */
     public function createDeliveryNoteProducts(
         DeliveryNote $deliveryNote,
@@ -109,7 +149,8 @@ class Factory {
             }
 
             $deliveryNoteProduct->deliveryNote = $deliveryNote;
-            $deliveryNoteProduct->product = $this->em->getRepository(Product::class)->find($productDto->productId);
+            $deliveryNoteProduct->product = $this->em->getRepository(Product::class)->find($productDto->productId)
+                ?? throw new ProductNotFoundException();
             $deliveryNoteProduct->quantity = $productDto->quantity;
 
             $entities->add($deliveryNoteProduct);
@@ -122,6 +163,7 @@ class Factory {
     /**
      * @param Dto\ReturnNoteEntryDto[] $returnNoteEntryDtos
      * @return ArrayCollection<int, ReturnNoteEntry>
+     * @throws DeliveryNoteProductDoesNotBelongToDeliveryNoteException
      */
     public function createReturnNoteEntries(DeliveryNote $deliveryNote, array $returnNoteEntryDtos): ArrayCollection
     {
@@ -133,7 +175,7 @@ class Factory {
                     'deliveryNote' => $deliveryNote,
                 ]);
                 if (!$dnp) {
-                    throw new \InvalidArgumentException('Delivery note product does not belong to this delivery note.');
+                    throw new DeliveryNoteProductDoesNotBelongToDeliveryNoteException();
                 }
 
                 $deliveryNoteProducts[$dnpId] = $dnp;

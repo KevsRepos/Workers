@@ -11,9 +11,23 @@ use App\Modules\Pim\DeliveryNote\Dto\CreateReturnNoteRequestDto;
 use App\Modules\Pim\DeliveryNote\Dto\UpdateDeliveryNoteRequestDto;
 use App\Modules\Pim\DeliveryNote\Dto\DeliveryNoteProductsQuantitiesDto;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use App\Modules\Customer\Address\Exception\CustomerAddressDoesNotBelongToCustomerException;
+use App\Modules\Customer\Address\Exception\CustomerAddressNotFoundException;
+use App\Modules\Customer\Exception\CustomerNotFoundException;
+use App\Modules\Pim\DeliveryNote\Exception\DeliveryNoteIdMismatchException;
+use App\Modules\Pim\DeliveryNote\Exception\DeliveryNoteNotFoundException;
+use App\Modules\Pim\DeliveryNote\Exception\DeliveryNoteProductDoesNotBelongToDeliveryNoteException;
+use App\Modules\Pim\DeliveryNote\Exception\DeliveryNoteProductNotFoundException;
+use App\Modules\Pim\DeliveryNote\Exception\InvalidDeliveryNoteDateException;
+use App\Modules\Pim\DeliveryNote\Exception\InvalidDeliveryNoteProductIdsException;
+use App\Modules\Pim\DeliveryNote\Exception\InvalidDeliveryNoteStatusException;
+use App\Modules\Pim\Product\Exception\ProductNotFoundException;
 
 class Controller extends AbstractController
 {
+    /**
+     * @throws InvalidDeliveryNoteStatusException
+     */
     #[Route('/delivery-notes/{status}', methods: ['GET'])]
     public function listDeliveryNotes(string $status, Service $service): JsonResponse
     {
@@ -21,14 +35,13 @@ class Controller extends AbstractController
         return $this->json($deliveryNotes);
     }
 
+    /**
+     * @throws DeliveryNoteNotFoundException
+     */
     #[Route('/delivery-note/{id}', methods: ['GET'])]
     public function getDeliveryNoteById(string $id, Service $service): JsonResponse
     {
-        $deliveryNote = $service->getById($id);
-        if (!$deliveryNote) {
-            return new JsonResponse(['error' => 'DeliveryNote not found'], 404);
-        }
-        return $this->json($deliveryNote);
+        return $this->json($service->getById($id));
     }
 
     /*
@@ -44,6 +57,13 @@ class Controller extends AbstractController
      *     ]
      * }
      */
+    /**
+     * @throws CustomerAddressDoesNotBelongToCustomerException
+     * @throws CustomerAddressNotFoundException
+     * @throws CustomerNotFoundException
+     * @throws InvalidDeliveryNoteDateException
+     * @throws ProductNotFoundException
+     */
     #[Route('/delivery-notes', methods: ['POST'])]
     public function createDeliveryNote(
         #[MapRequestPayload] CreateDeliveryNoteRequestDto $dto,
@@ -51,42 +71,49 @@ class Controller extends AbstractController
     ): JsonResponse
     {
         $result = $service->save($dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse($result, $result->getCode());
-        }
 
         return new JsonResponse($result->getResponse(), 201);
     }
 
+    /**
+     * @throws CustomerAddressDoesNotBelongToCustomerException
+     * @throws CustomerAddressNotFoundException
+     * @throws CustomerNotFoundException
+     * @throws DeliveryNoteNotFoundException
+     * @throws InvalidDeliveryNoteDateException
+     * @throws InvalidDeliveryNoteProductIdsException
+     * @throws ProductNotFoundException
+     */
     #[Route('/delivery-notes/{id}', methods: ['PUT'])]
     public function updateDeliveryNote(#[MapRequestPayload] UpdateDeliveryNoteRequestDto $dto, string $id, Service $service): JsonResponse
     {
         $result = $service->update($id, $dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse($result, $result->getCode());
-        }
 
         return new JsonResponse($result->getResponse());
     }
 
+    /**
+     * @throws DeliveryNoteNotFoundException
+     * @throws DeliveryNoteProductNotFoundException
+     * @throws InvalidDeliveryNoteProductIdsException
+     */
     #[Route('/delivery-notes/{id}/products/quantities', methods: ['PUT'])]
     public function updateDeliveryNoteProducts(#[MapRequestPayload] DeliveryNoteProductsQuantitiesDto $dto, string $id, Service $service): JsonResponse
     {
         $result = $service->updateProductQuantities($id, $dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse($result, $result->getCode());
-        }
 
         return new JsonResponse($result->getResponse());
     }
 
+    /**
+     * @throws DeliveryNoteNotFoundException
+     * @throws InvalidDeliveryNoteStatusException
+     */
     #[Route('/delivery-note/{id}/status/{status}', methods: ['PUT'])]
     public function updateStatus(string $id, int $status, Service $service): JsonResponse
     {
         $result = $service->updateStatus($id, $status);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
+
         return new JsonResponse($result->getMessage(), 200);
     }
 
@@ -97,25 +124,26 @@ class Controller extends AbstractController
         return $this->json(['status' => 'deleted', 'id' => $id]);
     }
 
+    /**
+     * @throws DeliveryNoteIdMismatchException
+     * @throws DeliveryNoteNotFoundException
+     * @throws DeliveryNoteProductDoesNotBelongToDeliveryNoteException
+     * @throws InvalidDeliveryNoteProductIdsException
+     */
     #[Route('/delivery-notes/{id}/return-note', methods: ['POST'])]
     public function createReturnNote(string $id, #[MapRequestPayload] CreateReturnNoteRequestDto $dto, Service $service): JsonResponse
     {
         $result = $service->createReturnNote($id, $dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse($result, $result->getCode());
-        }
 
         return new JsonResponse($result->getResponse());
     }
 
+    /**
+     * @throws DeliveryNoteNotFoundException
+     */
     #[Route('/delivery-notes/{id}/return-unions', methods: ['GET'])]
     public function getReturnUnions(string $id, Service $service): JsonResponse
     {
-        $result = $service->getReturnUnions($id);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
-
-        return $this->json($result);
+        return $this->json($service->getReturnUnions($id));
     }
 }

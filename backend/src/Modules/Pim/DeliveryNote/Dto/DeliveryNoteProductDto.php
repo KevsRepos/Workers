@@ -8,9 +8,9 @@ class DeliveryNoteProductDto
 {
     public ?string $id = null;
 
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: "DeliveryNoteProductIdBlank")]
     public string $productId;
 
-    #[Assert\Positive]
+    #[Assert\Positive(message: "DeliveryNoteProductQuantityNotPositive")]
     public ?float $quantity = null;
 }

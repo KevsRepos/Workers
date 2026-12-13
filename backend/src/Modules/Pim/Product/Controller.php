@@ -9,8 +9,9 @@ use Symfony\Component\HttpFoundation\Request;
 use App\Modules\Pim\Product\Service;
 use App\Modules\Pim\Product\Dto\CreateProductRequestDto;
 use App\Modules\Pim\Product\Dto\UpdateProductRequestDto;
-use App\Modules\Pim\Product\Dto\ProductDetailResponseDto;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use App\Modules\Pim\Deposit\Exception\DepositNotFoundException;
+use App\Modules\Pim\Product\Exception\ProductNotFoundException;
 
 class Controller extends AbstractController
 {
@@ -33,18 +34,20 @@ class Controller extends AbstractController
         return $this->json($results);
     }
 
+    /**
+     * @throws ProductNotFoundException
+     */
     #[Route('/products/{id}', methods: ['GET'])]
     public function getProductById(string $id, Service $service): JsonResponse
     {
         $response = $service->getById($id);
 
-        if (!$response) {
-            return new JsonResponse(['error' => 'Product not found'], 404);
-        }
-
         return new JsonResponse($response);
     }
 
+    /**
+     * @throws DepositNotFoundException
+     */
     #[Route('/products', methods: ['POST'])]
     public function createProduct(
         #[MapRequestPayload] CreateProductRequestDto $dto,
@@ -52,12 +55,14 @@ class Controller extends AbstractController
     ): JsonResponse
     {
         $result = $service->save($dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse($result, $result->getCode());
-        }
+
         return new JsonResponse($result->getMessage(), 201);
     }
 
+    /**
+     * @throws DepositNotFoundException
+     * @throws ProductNotFoundException
+     */
     #[Route('/products/{id}', methods: ['PUT'])]
     public function updateProduct(
         string $id,
@@ -66,9 +71,7 @@ class Controller extends AbstractController
     ): JsonResponse
     {
         $result = $service->update($id, $dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
+
         return new JsonResponse($result->getMessage(), 200);
     }
 }

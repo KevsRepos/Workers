@@ -8,6 +8,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use App\Modules\Pim\DeliveryNote\OrderPreset\Exception\OrderPresetNotFoundException;
+use App\Modules\Pim\DeliveryNote\OrderPreset\Exception\OrderPresetProductNotFoundException;
 
 class Controller extends AbstractController
 {
@@ -17,30 +19,32 @@ class Controller extends AbstractController
         return $this->json($service->list());
     }
 
+    /**
+     * @throws OrderPresetProductNotFoundException
+     */
     #[Route('/order-presets', methods: ['POST'])]
     public function create(
         #[MapRequestPayload] CreateOrderPresetRequestDto $dto,
         Service $service,
     ): JsonResponse {
         $result = $service->save($dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
 
         return new JsonResponse($result->getResponse(), 201);
     }
 
+    /**
+     * @throws OrderPresetNotFoundException
+     */
     #[Route('/order-presets/{id}', methods: ['GET'])]
     public function getById(string $id, Service $service): JsonResponse
     {
-        $orderPreset = $service->getById($id);
-        if (!$orderPreset) {
-            return new JsonResponse(['error' => 'OrderPreset not found'], 404);
-        }
-
-        return $this->json($orderPreset);
+        return $this->json($service->getById($id));
     }
 
+    /**
+     * @throws OrderPresetNotFoundException
+     * @throws OrderPresetProductNotFoundException
+     */
     #[Route('/order-presets/{id}', methods: ['PUT'])]
     public function update(
         string $id,
@@ -48,20 +52,17 @@ class Controller extends AbstractController
         Service $service,
     ): JsonResponse {
         $result = $service->update($id, $dto);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
 
         return new JsonResponse($result->getResponse());
     }
 
+    /**
+     * @throws OrderPresetNotFoundException
+     */
     #[Route('/order-presets/{id}', methods: ['DELETE'])]
     public function delete(string $id, Service $service): JsonResponse
     {
         $result = $service->delete($id);
-        if ($result instanceof \Error) {
-            return new JsonResponse(['error' => $result->getMessage()], $result->getCode());
-        }
 
         return new JsonResponse($result->getResponse());
     }

@@ -3,6 +3,7 @@
 namespace App\Modules\Pim\ProductUnion;
 
 use Doctrine\ORM\EntityManagerInterface;
+use App\Modules\Pim\Product\Exception\ProductNotFoundException;
 use App\Modules\Pim\Product\Product;
 
 class Factory
@@ -22,6 +23,7 @@ class Factory
     /**
      * @param string[] $productIds
      * @return ProductUnionProduct[]
+     * @throws ProductNotFoundException
      */
     public function createProducts(ProductUnion $productUnion, array $productIds): array
     {
@@ -30,7 +32,13 @@ class Factory
         foreach ($productIds as $productId) {
             $product = new ProductUnionProduct();
             $product->productUnion = $productUnion;
-            $product->product = $this->em->getRepository(Product::class)->find($productId);
+            $existingProduct = $this->em->getRepository(Product::class)->find($productId);
+
+            if (!$existingProduct) {
+                throw new ProductNotFoundException();
+            }
+
+            $product->product = $existingProduct;
             $entities[] = $product;
         }
 

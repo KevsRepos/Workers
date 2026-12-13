@@ -2,22 +2,29 @@
 
 namespace App\Modules\Pim\DeliveryNote;
 
-use Error;
-use Exception;
 use App\Modules\Pim\DeliveryNote\Dto\CreateReturnNoteRequestDto;
 use App\Modules\Pim\DeliveryNote\Dto\CreateDeliveryNoteRequestDto;
 use App\Modules\Pim\DeliveryNote\Dto\UpdateDeliveryNoteRequestDto;
 use App\Modules\Pim\DeliveryNote\Dto\DeliveryNoteProductsQuantitiesDto;
 use App\Modules\Pim\DeliveryNote\Dto\DeliveryNoteProductResponseDto;
 use App\Modules\Pim\DeliveryNote\Dto\DeliveryNoteResponseDto;
+use App\Modules\Pim\DeliveryNote\Exception\DeliveryNoteIdMismatchException;
+use App\Modules\Pim\DeliveryNote\Exception\DeliveryNoteNotFoundException;
+use App\Modules\Pim\DeliveryNote\Exception\DeliveryNoteProductDoesNotBelongToDeliveryNoteException;
+use App\Modules\Pim\DeliveryNote\Exception\DeliveryNoteProductNotFoundException;
+use App\Modules\Pim\DeliveryNote\Exception\InvalidDeliveryNoteDateException;
+use App\Modules\Pim\DeliveryNote\Exception\InvalidDeliveryNoteProductIdsException;
+use App\Modules\Pim\DeliveryNote\Exception\InvalidDeliveryNoteStatusException;
 use App\Modules\Pim\DeliveryNote\Repository;
 use App\Lib\Success;
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use App\Modules\Customer\Customer;
+use App\Modules\Customer\Exception\CustomerNotFoundException;
 use App\Modules\Customer\Service as CustomerService;
 use App\Modules\Customer\Address\CustomerAddress;
 use App\Modules\Customer\Address\Dto\AddressResponseDto;
-use App\Modules\Customer\Address\Service as CustomerAddressService;
+use App\Modules\Customer\Address\Exception\CustomerAddressDoesNotBelongToCustomerException;
+use App\Modules\Customer\Address\Exception\CustomerAddressNotFoundException;
+use App\Modules\Pim\Product\Exception\ProductNotFoundException;
 use App\Modules\Pim\Product\Service as ProductService;
 use App\Modules\Pim\ProductUnion\ProductUnionProduct;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,30 +34,43 @@ final class Service {
         private Repository $repo,
         private Factory $factory,
         private CustomerService $customerService,
-        private CustomerAddressService $customerAddressService,
         private ProductService $productService,
         private EntityManagerInterface $em,
     ) {}
 
-    public function getById(string $id): ?DeliveryNoteResponseDto
+    /**
+     * @throws DeliveryNoteNotFoundException
+     */
+    public function getById(string $id): DeliveryNoteResponseDto
     {
-        $deliveryNote = $this->repo->findById($id);
-
-        return $deliveryNote ? $this->createResponse($deliveryNote) : null;
+        return $this->createResponse($this->getDeliveryNote($id));
     }
 
     /**
      * @return DeliveryNoteResponseDto[]
+     * @throws InvalidDeliveryNoteStatusException
      */
     public function listByStatus(int $status): array
     {
+        $statusEnum = DeliveryNoteStatus::tryFrom($status);
+        if (!$statusEnum) {
+            throw new InvalidDeliveryNoteStatusException();
+        }
+
         return array_map(
             fn(DeliveryNote $deliveryNote): DeliveryNoteResponseDto => $this->createResponse($deliveryNote),
-            $this->repo->findByStatus(DeliveryNoteStatus::from($status)),
+            $this->repo->findByStatus($statusEnum),
         );
     }
 
-    public function save(CreateDeliveryNoteRequestDto $data): Error|Success
+    /**
+     * @throws CustomerNotFoundException
+     * @throws CustomerAddressNotFoundException
+     * @throws CustomerAddressDoesNotBelongToCustomerException
+     * @throws ProductNotFoundException
+     * @throws InvalidDeliveryNoteDateException
+     */
+    public function save(CreateDeliveryNoteRequestDto $data): Success
     {
         $deliveryNote = $this->factory->createNewDeliveryNote(
             $data->customerId,
@@ -67,57 +87,49 @@ final class Service {
             $data->callBefore,
         );
 
-        try {
-            $deliveryNoteId = $this->repo->saveDeliveryNote($deliveryNote, true);
+        $deliveryNoteId = $this->repo->saveDeliveryNote($deliveryNote, true);
 
-            $deliveryNoteProducts = $this->factory->createDeliveryNoteProducts(
-                $deliveryNote,
-                $data->deliveryNoteProducts,
-            );
-            $this->repo->saveDeliveryNoteProducts($deliveryNoteProducts, true);
+        $deliveryNoteProducts = $this->factory->createDeliveryNoteProducts(
+            $deliveryNote,
+            $data->deliveryNoteProducts,
+        );
+        $this->repo->saveDeliveryNoteProducts($deliveryNoteProducts, true);
 
-            return new Success("DeliveryNoteCreated", ['id' => $deliveryNoteId]);
-        } catch(\InvalidArgumentException $e) {
-            return new Error($e->getMessage(), 400);
-        } catch(UniqueConstraintViolationException) {
-            return new Error("UniqueConstraintViolation", 400);
-        } catch(Exception $e) {
-            return new Error($e->getMessage(), 500);
-        }
+        return new Success("DeliveryNoteCreated", ['id' => $deliveryNoteId]);
     }
 
-    public function update(string $id, UpdateDeliveryNoteRequestDto $data): Error|Success
+    /**
+     * @throws DeliveryNoteNotFoundException
+     * @throws InvalidDeliveryNoteProductIdsException
+     * @throws CustomerNotFoundException
+     * @throws CustomerAddressNotFoundException
+     * @throws CustomerAddressDoesNotBelongToCustomerException
+     * @throws ProductNotFoundException
+     * @throws InvalidDeliveryNoteDateException
+     */
+    public function update(string $id, UpdateDeliveryNoteRequestDto $data): Success
     {
-        $deliveryNote = $this->repo->findById($id);
-
-        if (!$deliveryNote) {
-            return new Error("DeliveryNote not found", 404);
-        }
+        $deliveryNote = $this->getDeliveryNote($id);
 
         $existingProductIds = array_values(array_filter(array_map(
             static fn($product): ?string => $product->id,
             $data->deliveryNoteProducts,
         ), static fn(?string $id): bool => $id !== null));
-        
+
         $productIds = array_merge($existingProductIds, $data->removedProductIds);
 
-        if (
-            count($productIds) !== count(array_unique($productIds))
-            || count($this->repo->findDeliveryNoteProducts($deliveryNote, $productIds)) !== count($productIds)
-        ) {
-            return new Error("Invalid delivery note product IDs", 400);
-        }
+        $this->assertProductIdsBelongToDeliveryNote($deliveryNote, $productIds);
 
         if ($data->customerId) {
-            $deliveryNote->customer = $this->customerService->findById($data->customerId);
+            $deliveryNote->customer = $this->customerService->getById($data->customerId);
         }
 
         if ($data->deliveryDate) {
-            $deliveryNote->deliveryDate = new \DateTimeImmutable($data->deliveryDate);
+            $deliveryNote->deliveryDate = $this->factory->parseDate($data->deliveryDate);
         }
 
         if ($data->pickupDate) {
-            $deliveryNote->pickupDate = new \DateTimeImmutable($data->pickupDate);
+            $deliveryNote->pickupDate = $this->factory->parseDate($data->pickupDate);
         }
 
         if ($data->delivery !== null) {
@@ -136,13 +148,13 @@ final class Service {
         $deliveryNote->callBefore = $data->callBefore;
 
         if ($data->shippingAddressId) {
-            $deliveryNote->shippingAddress = $this->customerAddressService->getAddress($data->shippingAddressId);
+            $deliveryNote->shippingAddress = $this->factory->findAddressOfCustomer($data->shippingAddressId, $deliveryNote->customer);
         } elseif($data->shippingAddressId === null) {
             $deliveryNote->shippingAddress = null;
         }
 
         if ($data->billingAddressId) {
-            $deliveryNote->billingAddress = $this->customerAddressService->getAddress($data->billingAddressId);
+            $deliveryNote->billingAddress = $this->factory->findAddressOfCustomer($data->billingAddressId, $deliveryNote->customer);
         } elseif($data->billingAddressId === null) {
             $deliveryNote->billingAddress = null;
         }
@@ -157,93 +169,72 @@ final class Service {
         }
 
         if ($data->removedProductIds) {
-            if (!$this->repo->removeDeliveryNoteProducts($deliveryNote, $data->removedProductIds)) {
-                return new Error("Invalid delivery note product IDs", 400);
-            }
+            $this->repo->removeDeliveryNoteProducts($deliveryNote, $data->removedProductIds);
         }
 
-        try {
-            $this->repo->saveDeliveryNote($deliveryNote, true);
-            
-            return new Success("DeliveryNoteUpdated", ['id' => $id]);
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
-        }
+        $this->repo->saveDeliveryNote($deliveryNote, true);
+
+        return new Success("DeliveryNoteUpdated", ['id' => $id]);
     }
 
-    public function updateStatus(string $id, int $status): Error|Success
+    /**
+     * @throws DeliveryNoteNotFoundException
+     * @throws InvalidDeliveryNoteStatusException
+     */
+    public function updateStatus(string $id, int $status): Success
     {
-        $deliveryNote = $this->repo->findById($id);
-        if (!$deliveryNote) {
-            return new Error("DeliveryNote not found", 404);
-        }
+        $deliveryNote = $this->getDeliveryNote($id);
 
         $statusEnum = DeliveryNoteStatus::tryFrom($status);
         if (!$statusEnum) {
-            return new Error("Invalid status", 400);
+            throw new InvalidDeliveryNoteStatusException();
         }
 
         $deliveryNote->status = $statusEnum;
 
-        try {
-            $this->repo->saveDeliveryNote($deliveryNote, true);
-            return new Success("StatusUpdated");
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
-        }
+        $this->repo->saveDeliveryNote($deliveryNote, true);
+
+        return new Success("StatusUpdated");
     }
 
-    public function createReturnNote(string $deliveryNoteId, CreateReturnNoteRequestDto $data): Error|Success
+    /**
+     * @throws DeliveryNoteIdMismatchException
+     * @throws DeliveryNoteNotFoundException
+     * @throws InvalidDeliveryNoteProductIdsException
+     * @throws DeliveryNoteProductDoesNotBelongToDeliveryNoteException
+     */
+    public function createReturnNote(string $deliveryNoteId, CreateReturnNoteRequestDto $data): Success
     {
         if ($data->deliveryNoteId !== $deliveryNoteId) {
-            return new Error("Delivery note ID does not match request path", 400);
+            throw new DeliveryNoteIdMismatchException();
         }
 
-        $deliveryNote = $this->repo->findById($deliveryNoteId);
-
-        if (!$deliveryNote) {
-            return new Error("DeliveryNote not found", 404);
-        }
+        $deliveryNote = $this->getDeliveryNote($deliveryNoteId);
 
         $productIds = [];
         foreach ($data->returnNoteEntries as $entry) {
             $productIds = array_merge($productIds, $entry->deliveryNoteProductIds);
         }
-        if (
-            count($productIds) !== count(array_unique($productIds))
-            || count($this->repo->findDeliveryNoteProducts($deliveryNote, $productIds)) !== count($productIds)
-        ) {
-            return new Error("Invalid delivery note product IDs", 400);
-        }
 
-        try {
-            $entries = $this->factory->createReturnNoteEntries($deliveryNote, $data->returnNoteEntries);
-        } catch (\InvalidArgumentException $e) {
-            return new Error($e->getMessage(), 400);
-        }
+        $this->assertProductIdsBelongToDeliveryNote($deliveryNote, $productIds);
+
+        $entries = $this->factory->createReturnNoteEntries($deliveryNote, $data->returnNoteEntries);
 
         $deliveryNote->status = DeliveryNoteStatus::RETURNED;
 
-        try {
-            $this->repo->saveReturnNoteEntries($entries, false);
-            $this->repo->saveDeliveryNote($deliveryNote, true);
-        } catch (Exception $e) {
-            return new Error($e->getMessage(), 500);
-        }
+        $this->repo->saveReturnNoteEntries($entries, false);
+        $this->repo->saveDeliveryNote($deliveryNote, true);
 
         return new Success("ReturnNoteCreated", ['id' => $data->deliveryNoteId]);
     }
 
     /**
-     * @return Error|array<string, mixed>
+     * @return array<string, mixed>
+     * @throws DeliveryNoteNotFoundException
      */
-    public function getReturnUnions(string $deliveryNoteId): Error|array
+    public function getReturnUnions(string $deliveryNoteId): array
     {
-        $deliveryNote = $this->repo->findById($deliveryNoteId);
-
-        if (!$deliveryNote) {
-            return new Error("DeliveryNote not found", 404);
-        }
+        $deliveryNote = $this->getDeliveryNote($deliveryNoteId);
 
         $products = [];
         foreach ($deliveryNote->deliveryNoteProducts as $dnp) {
@@ -370,28 +361,28 @@ final class Service {
         ] : null;
     }
 
-    function updateProductQuantities(string $deliveryNoteId, DeliveryNoteProductsQuantitiesDto $dto): Error|Success
+    /**
+     * @throws DeliveryNoteNotFoundException
+     * @throws InvalidDeliveryNoteProductIdsException
+     * @throws DeliveryNoteProductNotFoundException
+     */
+    function updateProductQuantities(string $deliveryNoteId, DeliveryNoteProductsQuantitiesDto $dto): Success
     {
-        $deliveryNote = $this->repo->findById($deliveryNoteId);
-
-        if (!$deliveryNote) {
-            return new Error("DeliveryNote not found", 404);
-        }
+        $deliveryNote = $this->getDeliveryNote($deliveryNoteId);
 
         $productIds = array_map(static fn($product): ?string => $product->id, $dto->products);
-        if (
-            in_array(null, $productIds, true)
-            || count($productIds) !== count(array_unique($productIds))
-            || count($this->repo->findDeliveryNoteProducts($deliveryNote, $productIds)) !== count($productIds)
-        ) {
-            return new Error("Invalid delivery note product IDs", 400);
-        }
+
+        $this->assertProductIdsBelongToDeliveryNote($deliveryNote, $productIds);
 
         foreach ($dto->products as $dnp) {
             $deliveryNoteProduct = $this->em->getRepository(DeliveryNoteProduct::class)->findOneBy([
                 'id' => $dnp->id,
                 'deliveryNote' => $deliveryNote,
             ]);
+            if (!$deliveryNoteProduct) {
+                throw new DeliveryNoteProductNotFoundException();
+            }
+
             $deliveryNoteProduct->quantity = $dnp->quantity;
             $this->em->persist($deliveryNoteProduct);
         }
@@ -399,5 +390,39 @@ final class Service {
         $this->em->flush();
 
         return new Success("ProductQuantitiesUpdated", ['id' => $deliveryNoteId]);
+    }
+
+    /**
+     * @throws DeliveryNoteNotFoundException
+     */
+    private function getDeliveryNote(string $id): DeliveryNote
+    {
+        $deliveryNote = $this->repo->findById($id);
+        if (!$deliveryNote) {
+            throw new DeliveryNoteNotFoundException();
+        }
+
+        return $deliveryNote;
+    }
+
+    /**
+     * The ids have to be set, unique and every one of them has to belong to the delivery note.
+     *
+     * @param array<string|null> $productIds
+     * @throws InvalidDeliveryNoteProductIdsException
+     */
+    private function assertProductIdsBelongToDeliveryNote(DeliveryNote $deliveryNote, array $productIds): void
+    {
+        if (in_array(null, $productIds, true)) {
+            throw new InvalidDeliveryNoteProductIdsException();
+        }
+
+        if (count($productIds) !== count(array_unique($productIds))) {
+            throw new InvalidDeliveryNoteProductIdsException();
+        }
+
+        if (count($this->repo->findDeliveryNoteProducts($deliveryNote, $productIds)) !== count($productIds)) {
+            throw new InvalidDeliveryNoteProductIdsException();
+        }
     }
 }
