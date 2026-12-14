@@ -146,7 +146,7 @@ const setQuantity = () => {
         <div animate:flip="{{duration: 150}}" class="flex row gap-2 justify-between items-center bg-surface-200-800 rounded">
             <div class="flex row justify-between w-full">
                 <div class="flex gap-2 items-center">
-                    <button class="p-2" onclick={() => removeProduct(index)} type="button">
+                    <button class="p-4" onclick={() => removeProduct(index)} type="button">
                         <X />
                     </button>
                     <div>{product.name}</div>
@@ -154,7 +154,7 @@ const setQuantity = () => {
 
                 <input placeholder="Menge" class="input bg-surface-300-700 w-18 md:w-32 m-1" type="number" min="1" bind:value={deliveryNoteForm.products[index].quantity} />
             </div>
-            <div use:dragHandle class="p-2 touch-none" aria-label="Reihenfolge ändern">
+            <div use:dragHandle class="p-4 touch-none" aria-label="Reihenfolge ändern">
                 <GripVertical />
             </div>
         </div>

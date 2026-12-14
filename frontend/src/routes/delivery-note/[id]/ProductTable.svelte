@@ -80,10 +80,8 @@ const keypressHandler = (evt: KeyboardEvent) => {
 <table class="mt-4 table text-lg">
     <thead>
         <tr>
-            <th class={{'w-min flex items-center gap-2': true}}>
-                <button onclick={toggleQuantityEditMode} class="cursor-pointer">
-                    <Pen size="16" />
-                </button>
+            <th onclick={toggleQuantityEditMode} class={{'cursor-pointer w-min flex items-center gap-2': true}}>
+                <Pen size="16" />
                 Menge
             </th>
             <th>Artikel</th>

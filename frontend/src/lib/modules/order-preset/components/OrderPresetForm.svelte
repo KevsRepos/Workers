@@ -7,9 +7,9 @@ import Main from "$lib/components/layout/Main.svelte";
 import type { ErrorHandlers } from "$lib/api/handleResult";
 import { searchProducts } from "$lib/modules/product/api";
 import type { OrderPresetSaveErrors } from "$lib/modules/order-preset/api";
-import { CircleX, GripVertical } from "@lucide/svelte";
+import { GripVertical, X } from "@lucide/svelte";
 import { OrderPreset, type OrderPresetItem, type OrderPresetProduct } from "$lib/modules/order-preset/model/OrderPreset";
-import { dragHandle, dragHandleZone } from "svelte-dnd-action";
+import { dragHandle, dragHandleZone, overrideItemIdKeyNameBeforeInitialisingDndZones } from "svelte-dnd-action";
 
 let {
     orderPreset,
@@ -18,6 +18,8 @@ let {
     orderPreset: OrderPreset;
     onSubmit: (orderPreset: OrderPreset) => { handleResult: (handlers: ErrorHandlers<OrderPresetSaveErrors>, onSuccess?: () => void) => Promise<unknown> };
 } = $props();
+
+overrideItemIdKeyNameBeforeInitialisingDndZones("id");
 
 let name = $state("");
 
@@ -115,15 +117,15 @@ const handleSubmit = async () => {
             onfinalize={sortProducts}
         >
             {#each selectedItems as product, index (product.id)}
-                <div class="flex row gap-2 justify-between items-center bg-surface-200-800 p-2 rounded">
+                <div class="flex row gap-2 justify-between items-center bg-surface-200-800 rounded">
                     <div class="flex gap-2 items-center">
-                        <button onclick={() => removeItem(index)} type="button" aria-label="Artikel entfernen" title="Artikel entfernen">
-                            <CircleX />
+                        <button class="p-4" onclick={() => removeItem(index)} type="button" aria-label="Artikel entfernen" title="Artikel entfernen">
+                            <X />
                         </button>
                         <div>{product.name}</div>
                     </div>
 
-                    <div use:dragHandle class="p-2 touch-none" aria-label="Reihenfolge ändern">
+                    <div use:dragHandle class="p-4 touch-none" aria-label="Reihenfolge ändern">
                         <GripVertical />
                     </div>
                 </div>
