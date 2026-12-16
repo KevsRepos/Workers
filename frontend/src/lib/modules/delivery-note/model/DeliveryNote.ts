@@ -19,6 +19,7 @@ export interface DeliveryNote {
     deliveryNoteProducts: DeliveryNoteProduct[];
     status: number,
     shortDescription?: string | null;
+    privateDescription?: string | null;
     assignment?: string | null;
     adultGuests?: number | null;
     childGuests?: number | null;

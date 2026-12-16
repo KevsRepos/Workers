@@ -237,8 +237,11 @@ const afterPrint = async () => {
         billingAddress: data.deliveryNote?.billingAddress,
         status: data.deliveryNote.status,
         shortDescription: data.deliveryNote.shortDescription,
+        privateDescription: data.deliveryNote.privateDescription,
         adultGuests: data.deliveryNote.adultGuests,
-        childGuests: data.deliveryNote.childGuests
+        childGuests: data.deliveryNote.childGuests,
+        callBefore: data.deliveryNote.callBefore,
+        pickupDate: data.deliveryNote.pickupDate
     }} />
 {:else if printingReturnNote}
     <PrintedReturnNote deliveryNote={{

@@ -13,9 +13,12 @@ $inspect(deliveryNote);
         <div class="font-bold">{deliveryNote.displayName}</div>
         <div>
             {#if deliveryNote.delivery}
-                Lieferung - {formatDate(deliveryNote.deliveryDate)}
+                Bringen {formatDate(deliveryNote.deliveryDate)}
             {:else}
-                Selbstabholung - {formatDate(deliveryNote.deliveryDate)}
+                Selbstabholer {formatDate(deliveryNote.deliveryDate)}
+            {/if}
+            {#if deliveryNote.pickupDate}
+                -{formatDate(deliveryNote.pickupDate)}
             {/if}
         </div>
     </div>
@@ -26,7 +29,14 @@ $inspect(deliveryNote);
     </address>
 
     <description-fields class="flex justify-between">
-        <div style="white-space: pre-line;">{deliveryNote.shortDescription}</div>
+        <info-descriptions>
+            {#if deliveryNote.shortDescription}
+                <div style="white-space: pre-line;">{deliveryNote.shortDescription}</div>
+            {/if}
+            {#if deliveryNote.privateDescription}
+                <div style="white-space: pre-line;">{deliveryNote.privateDescription}</div>
+            {/if}
+        </info-descriptions>
 
         <guest-count>
             {#if deliveryNote.adultGuests}
