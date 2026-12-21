@@ -55,23 +55,27 @@ class Repository
     // ... you can add find/findBy helpers if needed ...
 
     /**
+     * @param list<string> $terms LIKE-escaped search terms, see Service::prepareSearchTerms()
      * @return list<array<string, mixed>>
      */
-    public function search(string $query): array
+    public function search(array $terms): array
     {
-        $customers = $this->em->createQueryBuilder()
+        $qb = $this->em->createQueryBuilder()
             ->select('c')
-            ->from(Customer::class, 'c')
-            ->where(
-                $this->em->createQueryBuilder()->expr()->orX(
-                    'LOWER(c.firstName) LIKE LOWER(:query)',
-                    'LOWER(c.surname) LIKE LOWER(:query)',
-                    'LOWER(c.companyName) LIKE LOWER(:query)',
+            ->from(Customer::class, 'c');
+
+        // Every term must match at least one name field
+        foreach ($terms as $i => $term) {
+            $qb->andWhere(
+                $qb->expr()->orX(
+                    "LOWER(c.firstName) LIKE LOWER(:term$i)",
+                    "LOWER(c.surname) LIKE LOWER(:term$i)",
+                    "LOWER(c.companyName) LIKE LOWER(:term$i)",
                 )
-            )
-            ->setParameter('query', '%' . $query . '%')
-            ->orderBy('c.surname', 'ASC')
-            ->addOrderBy('c.firstName', 'ASC')
+            )->setParameter("term$i", '%' . $term . '%');
+        }
+
+        $customers = $qb
             ->setMaxResults(20)
             ->getQuery()
             ->getArrayResult();

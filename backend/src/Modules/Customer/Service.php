@@ -81,7 +81,19 @@ final class Service
      */
     public function search(string $query): array
     {
-        return $this->repo->search($query);
+        return $this->repo->search($this->prepareSearchTerms($query));
+    }
+
+    /**
+     * Splits the query at whitespace and escapes LIKE wildcards in each term.
+     *
+     * @return list<string>
+     */
+    public function prepareSearchTerms(string $query): array
+    {
+        $terms = preg_split('/\s+/', trim($query), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_map(fn(string $term) => addcslashes($term, '%_\\'), $terms);
     }
 
     /**
