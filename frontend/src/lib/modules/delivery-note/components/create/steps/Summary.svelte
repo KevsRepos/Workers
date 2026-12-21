@@ -1,6 +1,7 @@
 <script lang="ts">
 import { productUnits } from "$lib/modules/product/model/Product";
 import type { DeliveryNoteForm } from "$lib/modules/delivery-note/state/DeliveryNoteForm.svelte";
+import { Check, Pen, Plus, X } from "@lucide/svelte";
 
 let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsValid, formatDate }: {
     deliveryNoteForm: DeliveryNoteForm;
@@ -11,57 +12,126 @@ let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsVali
 } = $props();
 </script>
 
-<div class="border-b py-2">
-    <strong>Kunde:</strong>
-    {#if deliveryNoteForm.customer}
-        {deliveryNoteForm.customer.displayName}<br />
+<div class="flex md:items-center justify-between md:flex-row flex-col">
+    {#if !deliveryNoteForm.customer}
+        <button class="text-2xl btn preset-outlined" onclick={() => step = 0}>Kunden setzen</button>
     {:else}
-        <button onclick={() => step = 0} class="btn preset-outlined ml-2">Setzen</button>
+        <div class="flex items-center gap-2">
+            <button onclick={() => step = 0}>
+                <Pen />
+            </button>
+            <customer-name class="text-2xl font-bold">{deliveryNoteForm.customer.displayName}</customer-name>
+        </div>
     {/if}
+
+    <div class="flex items-center gap-2 md:justify-start justify-between">
+        {#if deliveryNoteForm.delivery !==  null}
+            <div class="flex items-center gap-2">
+                <button onclick={() => step = 2}>
+                    <Pen size="16"/>
+                </button>
+                <div class="">{deliveryNoteForm.delivery ? 'BRINGEN' : 'SELBSTABHOLER'}</div>
+            </div>
+        {:else}
+            <button onclick={() => step = 2} class="btn preset-outlined ml-2">Lieferart setzen</button>
+        {/if}
+
+        {#if deliveryNoteForm.deliveryDate}
+            {formatDate(deliveryNoteForm.deliveryDate)}
+            {#if deliveryNoteForm.pickupDate}
+                - {formatDate(deliveryNoteForm.pickupDate)}
+            {/if}
+        {:else}
+            <button onclick={() => step = 2} class="btn preset-outlined ml-2">Lieferdatum setzen</button>
+        {/if}
+    </div>
 </div>
 
-<div class="border-b py-2">
-    <strong>Kurzbeschreibung:</strong>
+{#if deliveryNoteForm.callBefore}
+    <div class="flex items-center gap-2 mt-4">
+        <Check />
+        Vorher anrufen
+    </div>
+{:else}
+        <div class="flex items-center gap-2 mt-4">
+        <X />
+        Nicht vorher anrufen
+    </div>
+{/if}
+
+<div class="mt-4 bg-surface-200-800 p-2 rounded">
+    <div class="flex items-center gap-2">
+        <button onclick={() => step = 1}>
+            <Pen size="16" />
+        </button>
+
+        <strong>Beschreibung:</strong>
+    </div>
+
     {#if deliveryNoteForm.shortDescription}
-        {deliveryNoteForm.shortDescription}<br />
+        <pre>{deliveryNoteForm.shortDescription}</pre>
     {:else}
         <button onclick={() => step = 1} class="btn preset-outlined ml-2">Setzen</button>
     {/if}
 </div>
 
-<div class="border-b py-2">
-    <strong>Lieferung:</strong>
-    {#if deliveryNoteForm.delivery !== null}
-        {deliveryNoteForm.delivery ? 'Zum ausliefern' : 'Selbstabholer'}<br />
+<div class="mt-4 bg-surface-200-800 p-2 rounded">
+    <div class="flex items-center gap-2">
+        <button onclick={() => step = 1}>
+            <Pen size="16" />
+        </button>
+
+        <strong>Private Beschreibung:</strong>
+    </div>
+
+    {#if deliveryNoteForm.privateDescription}
+        <pre>{deliveryNoteForm.privateDescription}</pre>
     {:else}
-        <button onclick={() => step = 2} class="btn preset-outlined ml-2">Setzen</button>
+        <button onclick={() => step = 1} class="btn preset-outlined ml-2">Setzen</button>
     {/if}
 </div>
 
-    <div class="border-b py-2">
-    <strong>Lieferdatum:</strong>
-    {#if deliveryNoteForm.deliveryDate}
-        {formatDate(deliveryNoteForm.deliveryDate)}<br />
+<div class="mt-4 bg-surface-200-800 rounded p-2">
+    {#if deliveryNoteForm.adultGuests}
+        <div class="flex items-center gap-2">
+            <button onclick={() => step = 1}>
+                <Pen size="16"/>
+            </button>
+            {deliveryNoteForm.adultGuests} Erwachsene Gäste
+        </div>
     {:else}
-        <button onclick={() => step = 2} class="btn preset-outlined ml-2">Setzen</button>
+        <button onclick={() => step = 1} class="btn preset-outlined ml-2">Gäste setzen?</button>
+    {/if}
+
+    {#if deliveryNoteForm.childGuests}
+        <div class="flex items-center gap-2">
+            <button onclick={() => step = 2}>
+                <Pen size="16"/>
+            </button>
+            {deliveryNoteForm.childGuests} Kinder
+        </div>
     {/if}
 </div>
 
-<div class="border-b py-2">
-    <strong>Artikel:</strong>
-    {#if deliveryNoteForm.products.length > 0}
-        <ul>
-            {#each deliveryNoteForm.products as product}
-                {#if product.quantity}
-                    <li>{product.name} - {product.quantity} {productUnits.get(product.unit)}</li>
-                {:else}
-                    <li>{product.name} - <span class="badge preset-tonal-surface">Keine Menge</span></li>
-                {/if}
-            {/each}
-        </ul>
-    {:else}
-        <button onclick={() => step = 3} class="btn preset-outlined ml-2">Setzen</button>
-    {/if}
-</div>
+{#if deliveryNoteForm.products.length === 0}
+    <button class="flex items-center justify-center gap-2 mt-4 shadow-sm h-48 w-full  bg-surface-50-950 hover:shadow-md transition rounded text-xl" onclick={() => step = 3}>
+        <Plus />
+        ARTIKEL HINZUFÜGEN
+    </button>
+{:else}
+    <div class="card bg-surface-200-800 table-wrap p-4 mt-4">
+        <table class="table caption-bottom">
+            <tbody class="[&>tr]:hover:preset-tonal-brand">
+                {#each deliveryNoteForm.products as product, index}
+                    <tr>
+                        <td>{index+1}</td>
+                        <td>{product.name}</td>
+                        <td class="text-right">{product.quantity}</td>
+                    </tr>
+                {/each}
+            </tbody>
+        </table>
+    </div>
+{/if}
 
 <button class="btn preset-filled-surface-950-50 w-full mt-4" disabled={!deliveryNoteIsValid} onclick={() => {saveDeliveryNote()}}>Speichern</button>
