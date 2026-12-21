@@ -11,7 +11,9 @@ import { dragHandle, dragHandleZone, overrideItemIdKeyNameBeforeInitialisingDndZ
 import { flip } from "svelte/animate";
 
 // Products have no guaranteed `id` (unsaved rows), but `productId` is unique per note
-overrideItemIdKeyNameBeforeInitialisingDndZones("productId");
+try {
+    overrideItemIdKeyNameBeforeInitialisingDndZones("productId");
+} catch(e) {"this is necessary because imagine this component remounts when you click a toast to load a note from localstorage"}
 
 let { deliveryNoteForm, removedProductIds = [] } = $props();
 

@@ -28,6 +28,9 @@ onMount(() => {
     }
 });
 
+let error = $state('');
+let errors = $state<({ city?: string; street?: string; postalCode?: string; houseNumber?: string; })>({});
+
 let customerInput: string = $state('');
 
 let freezedInput = $state('');
@@ -67,7 +70,9 @@ const searchCustomer = async (event: Event) => {
 }
 
 const selectCustomer = async (item: { id: string; name: string }) => {
-    const customer = await getCustomer(item.id);
+    const customer = await getCustomer(item.id).handleResult({
+        CustomerNotFound: () => { error = 'Es ist ein unerwarteter Fehler aufgetreten, bitte lade die Seite neu.'}
+    });
 
     if(customer.defaultShippingAddress) {
         selectedShippingAddress = customer.defaultShippingAddress.id;
@@ -92,6 +97,7 @@ const addCustomer = async () => {
 }
 
 const onCustomerCreation = (customer: any) => {
+    console.log(customer);
     addingCustomer = false;
     selectedCustomer = customer;
     freezedInput = '';
@@ -110,24 +116,29 @@ const saveAddress = async () => {
         return;
     }
 
-    const json = await createCustomerAddress(selectedCustomer.id, {
+    await createCustomerAddress(selectedCustomer.id, {
         street: newAddress.street,
         houseNumber: newAddress.houseNumber,
         postalCode: newAddress.postalCode,
         city: newAddress.city,
         standardShippingAddress: newAddress.standardShippingAddress,
         standardBillingAddress: newAddress.standardBillingAddress
-    }).catch((error) => {
-        console.error('Failed to save address:', error);
+    }).handleResult({
+        CustomerAddressCityBlank: () => { errors.city = 'Bitte gib einen Ort an.' },
+        CustomerAddressStreetBlank: () => { errors.street = 'Bitte gib eine Straße an.' },
+        CustomerAddressPostalCodeBlank: () => { errors.postalCode = 'Bitte gib eine Postleitzahl an.' },
+        CustomerAddressHouseNumberBlank: () => { errors.houseNumber = 'Bitte gib eine Hausnummer an.' },
+        CustomerNotFound: () => { error = 'Es ist ein Fehler aufgetreten, bitte lade die Seite neu.' },
+        RequestValidationFailed: () => { error = 'Bitte überprüfe die Eingaben.' }
+    }, json => {
+        if(newAddress?.standardShippingAddress) {
+            selectedShippingAddress = json.data[0];
+        }
+
+        selectedCustomer.addresses.push(json.data[0]);
+
+        newAddress = null;
     });
-
-    if(newAddress.standardShippingAddress) {
-        selectedShippingAddress = json.data[0];
-    }
-
-    selectedCustomer.addresses.push(json.data[0]);
-
-    newAddress = null;
 };
 
 let addressCollection = $derived(useListCollection({
@@ -151,10 +162,10 @@ let addressCollection = $derived(useListCollection({
             <div>{selectedCustomer.displayName}</div>
         </div>
 
-        {#if selectedCustomer.phone}
+        {#if selectedCustomer.phoneNumber}
             <div class="flex items-center gap-2">
                 <Phone size="18" />
-                <div>{selectedCustomer.phone}</div>
+                <div>{selectedCustomer.phoneNumber}</div>
             </div>
         {/if}
 
@@ -224,9 +235,13 @@ let addressCollection = $derived(useListCollection({
     {/if}
 
     {#if newAddress}
-        <AddressFormular address={newAddress} bind:validity={newAddress.validity} />
+        <AddressFormular address={newAddress} bind:validity={newAddress.validity} errors={errors} />
         <button type="button" disabled={newAddress?.validity !== true} onclick={saveAddress} class="btn preset-filled-primary-50-950 mt-2 w-full">Addresse anlegen</button>
     {/if}
+{/if}
+
+{#if error}
+    <div class="text-error-700-300">{error}</div>
 {/if}
 
 {#if addingCustomer}

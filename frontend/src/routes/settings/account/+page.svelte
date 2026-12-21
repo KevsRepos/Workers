@@ -27,7 +27,7 @@ const saveNewPassword = async () => {
         PasswordsDoNotMatch: () => (errors.confirmNewPassword = 'Die Passwörter stimmen nicht überein.'),
         PasswordTooShort: () => (errors.newPassword = 'Das neue Passwort muss mindestens 8 Zeichen lang sein.'),
         PasswordTooLong: () => (errors.newPassword = 'Das neue Passwort darf höchstens 50 Zeichen lang sein.'),
-        RequestValidationFailed: () => (errors.form = 'Bitte alle Felder ausfüllen.'),
+        RequestValidationFailed: () => (errors.form = 'Es ist ein Fehler aufgetreten. Bitte überprüfe die Eingaben.'),
     });
 }
 </script>

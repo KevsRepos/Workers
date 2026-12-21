@@ -3,7 +3,7 @@ import { Listbox, useListCollection } from "@skeletonlabs/skeleton-svelte";
 import Input from "$lib/components/forms/Input.svelte";
 import type { Address } from "./Address.svelte.ts";
 
-let { address, validity = $bindable(false)}: { address: Address; validity: boolean } = $props();
+let { address, validity = $bindable(false), errors}: { address: Address; validity: boolean; errors: Record<string, string> } = $props();
 
 const collection = useListCollection({
     items: [
@@ -17,13 +17,13 @@ let form = $state<HTMLFormElement>();
 
 <form class="flex flex-col gap-4 mt-4" bind:this={form} oninput={() => validity = form?.checkValidity() ?? false}>
     <fieldset class="flex flex-col sm:flex-row justify-between gap-2">
-        <Input label="Straße" placeholder="Straße" bind:value={address.street} required />
-        <Input label="Hausnummer" placeholder="Hausnummer" bind:value={address.houseNumber} required />
+        <Input label="Straße" placeholder="Straße" bind:value={address.street} required error={errors?.street} />
+        <Input label="Hausnummer" placeholder="Hausnummer" bind:value={address.houseNumber} required error={errors?.houseNumber} />
     </fieldset>
 
     <fieldset class="flex justify-between gap-2">
-        <Input label="PLZ" placeholder="PLZ" bind:value={address.postalCode} required />
-        <Input label="Ort" placeholder="Ort" bind:value={address.city} required />
+        <Input label="PLZ" placeholder="PLZ" bind:value={address.postalCode} required error={errors?.postalCode} />
+        <Input label="Ort" placeholder="Ort" bind:value={address.city} required error={errors?.city} />
     </fieldset>
 
     <Listbox {collection} selectionMode="multiple" onValueChange={(e) => {
