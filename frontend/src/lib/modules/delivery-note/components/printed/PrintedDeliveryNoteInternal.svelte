@@ -5,7 +5,13 @@ import { productUnits } from "$lib/modules/product/model/Product";
 
 const { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
 
-$inspect(deliveryNote);
+const buyables = $derived(deliveryNote.deliveryNoteProducts.filter((item) => {
+    return !item.product.rentable;
+}));
+
+let rentables = $derived(deliveryNote.deliveryNoteProducts.filter((item) => {
+    return item.product.rentable;
+}));
 </script>
 
 <div class="page">
@@ -38,30 +44,49 @@ $inspect(deliveryNote);
             {/if}
         </info-descriptions>
 
-        <guest-count>
-            {#if deliveryNote.adultGuests}
-                <div>Gäste: {deliveryNote.adultGuests}</div>
-            {/if}
-            {#if deliveryNote.childGuests}
-                <div>Kinder: {deliveryNote.childGuests}</div>
-            {/if}
-        </guest-count>
+        <right-stuff>
+            <div>{deliveryNote.callBefore ? 'Vorher anrufen' : ''}</div>    
+            <guest-count>
+                {#if deliveryNote.adultGuests}
+                    <div>Gäste: {deliveryNote.adultGuests}</div>
+                {/if}
+                {#if deliveryNote.childGuests}
+                    <div>Kinder: {deliveryNote.childGuests}</div>
+                {/if}
+            </guest-count>
+        </right-stuff>
     </description-fields>
 
-    <table class="table">
-        <tbody>
-            {#each deliveryNote.deliveryNoteProducts as product}
-                <tr class="border-gray-950">
-                    <td class="w-[10%]">
-                        {#if product.quantity}
-                            {product.quantity} {productUnits.get(product.product.unit)}
-                        {/if}
-                    </td>
-                    <td>{product.product.name}</td>
-                </tr>
-            {/each}
-        </tbody>
-    </table>
+    <div class="flex justify-between items-start gap-2">
+        <table class="table">
+            <tbody>
+                {#each buyables as product}
+                    <tr class="border-gray-950">
+                        <td class="w-[8ch]">
+                            {#if product.quantity}
+                                {product.quantity} {productUnits.get(product.product.unit)}
+                            {/if}
+                        </td>
+                        <td>{product.product.name}</td>
+                    </tr>
+                {/each}
+            </tbody>
+        </table>
+        <table class="table">
+            <tbody>
+                {#each rentables as product}
+                    <tr class="border-gray-950">
+                        <td class="w-[8ch]">
+                            {#if product.quantity}
+                                {product.quantity} {productUnits.get(product.product.unit)}
+                            {/if}
+                        </td>
+                        <td>{product.product.name}</td>
+                    </tr>
+                {/each}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <style>

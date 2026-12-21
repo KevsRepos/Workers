@@ -100,7 +100,7 @@ let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsVali
             {deliveryNoteForm.adultGuests} Erwachsene Gäste
         </div>
     {:else}
-        <button onclick={() => step = 1} class="btn preset-outlined ml-2">Gäste setzen?</button>
+        <button onclick={() => step = 1} class="btn preset-outlined ml-2">Gäste setzen</button>
     {/if}
 
     {#if deliveryNoteForm.childGuests}
