@@ -16,16 +16,8 @@ let quantityInCrate = $derived(data.product.quantityInCrate ?? 1);
 let depositId = $derived(data.product.deposit?.id ?? '');
 let productUnit = $derived(data.product.unit);
 
-let saving = $state(false);
-let error = $state('');
-let success = $state('');
-
 // Not async and not awaited: the form needs the unsent request to call `handleResult` on it
 const handleSave = () => {
-    saving = true;
-    error = '';
-    success = '';
-
     return updateProduct(data.product.id, {
         name,
         salesPrice: salesPrice !== '' ? Number(salesPrice) : null,
@@ -51,9 +43,6 @@ const handleSave = () => {
     deposits={data.deposits}
     bind:productUnit
     onSave={handleSave}
-    {saving}
-    {error}
-    {success}
 />
 
 

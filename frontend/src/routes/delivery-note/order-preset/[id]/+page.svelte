@@ -4,7 +4,7 @@ import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
 import { OrderPreset } from "$lib/modules/order-preset/model/OrderPreset";
 import { updateOrderPreset } from "$lib/modules/order-preset/api";
 
-let { data } = $props<{ data: { orderPreset: OrderPreset } }>();
+let { data }: { data: { orderPreset: OrderPreset } } = $props();
 
 // Not async and not awaited: the form needs the unsent request to call `handleResult` on it
 const handleSubmit = (submittedOrderPreset: OrderPreset) =>
