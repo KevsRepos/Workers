@@ -48,15 +48,15 @@ let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsVali
 </div>
 
 {#if deliveryNoteForm.callBefore}
-    <div class="flex items-center gap-2 mt-4">
+    <button onclick={() => step = 1} class="flex items-center gap-2 mt-4">
         <Check />
         Vorher anrufen
-    </div>
+    </button>
 {:else}
-        <div class="flex items-center gap-2 mt-4">
+    <button onclick={() => step = 1} class="flex items-center gap-2 mt-4">
         <X />
-        Nicht vorher anrufen
-    </div>
+        Nicht vorher anrufen (OPTIONAL)
+    </button>
 {/if}
 
 <div class="mt-4 bg-surface-200-800 p-2 rounded">
@@ -65,7 +65,7 @@ let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsVali
             <Pen size="16" />
         </button>
 
-        <strong>Beschreibung:</strong>
+        <strong>Beschreibung:</strong>(OPTIONAL)
     </div>
 
     {#if deliveryNoteForm.shortDescription}
@@ -81,7 +81,7 @@ let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsVali
             <Pen size="16" />
         </button>
 
-        <strong>Private Beschreibung:</strong>
+        <strong>Private Beschreibung:</strong>(OPTIONAL)
     </div>
 
     {#if deliveryNoteForm.privateDescription}
@@ -100,7 +100,7 @@ let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsVali
             {deliveryNoteForm.adultGuests} Erwachsene Gäste
         </div>
     {:else}
-        <button onclick={() => step = 1} class="btn preset-outlined ml-2">Gäste setzen</button>
+        <button onclick={() => step = 1} class="btn preset-outlined ml-2">Gäste setzen</button> (OPTIONAL)
     {/if}
 
     {#if deliveryNoteForm.childGuests}
