@@ -6,6 +6,8 @@ import { Navigation } from "@skeletonlabs/skeleton-svelte";
 import { centToEuro } from "$lib/functions/helpers";
 import { goto } from "$app/navigation";
 import TopNavigation from "$lib/components/navigation/TopNavigation.svelte";
+import ItemList from "$lib/components/layout/ItemList.svelte";
+import type { Product } from "$lib/modules/product/model/Product";
 
 let { data } = $props();
 
@@ -22,6 +24,15 @@ let filter = $derived(data.filter);
 const onFilterChange = () => {
     goto(`/products/list/${filter}/1`);
 }
+
+let items = $derived((data.products.data as Product[]).map((productData) => {
+    return {
+        id: productData.id,
+        href: `/products/${productData.id}`,
+        label: productData.name,
+        product: productData
+    }
+}))
 </script>
 
 <TopNavigation>
@@ -47,43 +58,38 @@ const onFilterChange = () => {
 <main class="">
     <div class="px-4 pb-2 font-bold">{data.products.total} Artikel gesamt</div>
 
-    <div class="flex flex-col">
-        {#each data.products.data as product}
-            <div class="flex w-full not-last:border-b py-2">
-                <a class="flex items-center py-2 px-6" href="/products/{product.id}">
-                    <Pen />
-                </a>
-                <div class="flex flex-col py-2">
-                    <div class="font-bold pb-4">{product.name}</div>
-                    <div>
-                        {#if product.sellable}
-                            Verkäuflich
-                        {:else if product.rentable}
-                            Leihartikel
-                        {/if}
-                    </div>
-                    <div>
-                        {#if product.quantityInCrate}
-                            {product.quantityInCrate} Stk. in Kiste
+    <ItemList items={items}>
+        {#snippet children({ product })}
+            <div class="flex flex-col py-2">
+                <div class="font-bold pb-4">{product.name}</div>
+                <div>
+                    {#if product.sellable}
+                        Verkäuflich
+                    {:else if product.rentable}
+                        Leihartikel
+                    {/if}
+                </div>
+                <div>
+                    {#if product.quantityInCrate}
+                        {product.quantityInCrate} Stk. in Kiste
+                    {:else}
+                        Einzelartikel
+                    {/if}
+                </div>
+                <div>
+                    {#if product.deposit}
+                        {#if product.deposit.crateAmount}
+                            {centToEuro(product.deposit.singleAmount)}€ * {centToEuro(product.deposit.crateAmount)}€ Pfand
                         {:else}
-                            Einzelartikel
+                            {centToEuro(product.deposit.singleAmount)}€
                         {/if}
-                    </div>
-                    <div>
-                        {#if product.deposit}
-                            {#if product.deposit.crateAmount}
-                                {centToEuro(product.deposit.singleAmount)}€ * {centToEuro(product.deposit.crateAmount)}€ Pfand
-                            {:else}
-                                {centToEuro(product.deposit.singleAmount)}€
-                            {/if}
-                        {:else}
-                            Kein Pfand
-                        {/if}
-                    </div>
+                    {:else}
+                        Kein Pfand
+                    {/if}
                 </div>
             </div>
-        {/each}
-    </div>
+        {/snippet}
+    </ItemList>
 
     <div class="mt-4 flex justify-center">
         <Pagination data={data.products} href={`/products/list/${filter}`} />

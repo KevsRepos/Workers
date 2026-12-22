@@ -1,10 +1,21 @@
 <script lang="ts">
+import ItemList from "$lib/components/layout/ItemList.svelte";
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
 import TopNavigation from "$lib/components/navigation/TopNavigation.svelte";
-import { Pen, StickyNotePlus } from "@lucide/svelte";
+import type { OrderPreset } from "$lib/modules/order-preset/model/OrderPreset";
+import { StickyNotePlus } from "@lucide/svelte";
 import { Navigation } from "@skeletonlabs/skeleton-svelte";
 
 let { data } = $props();
+
+let items = $derived((data.orderPresets as OrderPreset[]).map((orderPreset: OrderPreset) => {
+    return {
+        id: orderPreset.id!,
+        href: `/delivery-note/order-preset/${orderPreset.id}`,
+        label: orderPreset.name,
+        orderPreset
+    }
+}))
 </script>
 
 <TopNavigation>
@@ -22,21 +33,12 @@ let { data } = $props();
     {#if data.orderPresets.length === 0}
         <p class="px-4 py-2">Es gibt noch keine Bestellvorlagen.</p>
     {:else}
-        <div class="flex flex-col">
-            {#each data.orderPresets as orderPreset (orderPreset.id)}
-                <div class="flex w-full not-last:border-b py-2">
-                    <a
-                        class="flex items-center py-2 px-6"
-                        href="/delivery-note/order-preset/{orderPreset.id}"
-                        aria-label="Bestellvorlage {orderPreset.name} bearbeiten"
-                    >
-                        <Pen />
-                    </a>
-                    <div class="flex flex-col py-2">
-                        {orderPreset.name}
-                    </div>
+        <ItemList items={items}>
+            {#snippet children({ orderPreset })}
+                <div class="flex flex-col py-2">
+                    {orderPreset.name}
                 </div>
-            {/each}
-        </div>
+            {/snippet}
+        </ItemList>
     {/if}
 </main>

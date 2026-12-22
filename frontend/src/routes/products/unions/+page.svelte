@@ -1,10 +1,21 @@
 <script lang="ts">
+import ItemList from "$lib/components/layout/ItemList.svelte";
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
 import TopNavigation from "$lib/components/navigation/TopNavigation.svelte";
+import type { ProductUnion } from "$lib/modules/product/model/ProductUnion.js";
 import { CirclePlus, Pen } from "@lucide/svelte";
 import { Navigation } from "@skeletonlabs/skeleton-svelte";
 
 let { data } = $props();
+
+let items = $derived((data.productUnions as ProductUnion[]).map((union: ProductUnion) => {
+    return {
+        id: union.id,
+        href: `/products/unions/${union.id}`,
+        label: union.name,
+        union
+    }
+}))
 </script>
 
 <TopNavigation>
@@ -19,16 +30,11 @@ let { data } = $props();
 <main>
     <div class="px-4 pb-2 font-bold">{data.productUnions.length} Einheiten gesamt</div>
 
-    <div class="flex flex-col">
-        {#each data.productUnions as union}
-            <div class="flex w-full not-last:border-b py-2">
-                <a class="flex items-center py-2 px-6" href="/products/unions/{union.id}">
-                    <Pen />
-                </a>
-                <div class="flex flex-col py-2">
-                    <div class="font-bold">{union.name}</div>
-                </div>
+    <ItemList items={items}>
+        {#snippet children({ union })}
+            <div class="flex flex-col py-2">
+                <div class="font-bold">{union.name}</div>
             </div>
-        {/each}
-    </div>
+        {/snippet}
+    </ItemList>
 </main>
