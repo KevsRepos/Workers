@@ -193,3 +193,14 @@ footer {
 .highlight-30033l {
     background: #e0f7fa; /* hellblau */
 }
+
+
+
+@keyframes content-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.20; }
+}
+
+.animate-content-blink {
+    animation: content-blink 1.2s ease-in-out infinite;
+}

@@ -2,9 +2,9 @@
 import { BottleWine, Calendar1, Car, Dot, FileStack, NotebookPen, NotepadTextDashed, Printer, User, Van } from "@lucide/svelte";
 import { Navigation } from "@skeletonlabs/skeleton-svelte";
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
+import Main from "$lib/components/layout/Main.svelte";
 import { formatDate } from "$lib/functions/formatDate.js";
 import TopNavigation from "$lib/components/navigation/TopNavigation.svelte";
-import { tick } from "svelte";
 import { goto } from "$app/navigation";
 
 let { data } = $props();
@@ -21,11 +21,7 @@ const filterOptions = [
 
 let filter = $derived(data.filter);
 
-const onFilterChange = () => {
-    goto(`/delivery-note/list/${filter}`);
-}
-
-$inspect(data);
+const onFilterChange = () => goto(`/delivery-note/list/${filter}`);
 </script>
 
 <TopNavigation>
@@ -48,7 +44,7 @@ $inspect(data);
 
 <PageHeadline>Lieferscheine</PageHeadline>
 
-<main class="lg:max-w-200 mx-auto">
+<Main width="full">
     <div class="flex flex-col">
         {#each deliveryNotes as deliveryNote}
             <a href="/delivery-note/{deliveryNote.id}" class="flex flex-col gap-4 p-2 w-full not-last:border-b">
@@ -96,4 +92,4 @@ $inspect(data);
             <div class="text-center text-sm text-muted-foreground">Keine Lieferscheine gefunden.</div>
         {/each}
     </div>
-</main>
+</Main>

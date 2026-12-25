@@ -3,13 +3,30 @@ import './layout.css';
 import favicon from '$lib/assets/favicon.svg';
 import { ArrowLeft, Menu } from '@lucide/svelte';
 import { AppBar } from '@skeletonlabs/skeleton-svelte';
-import { invalidateAll } from '$app/navigation';
+import { invalidateAll, onNavigate } from '$app/navigation';
 import { auth } from '$lib/state/auth.svelte';
 import PageHeadline from '$lib/components/layout/PageHeadline.svelte';
 import HamburgerMenu from '$lib/components/navigation/HamburgerMenu.svelte';
 import { page } from '$app/state';
 
 let { data, children } = $props();
+
+onNavigate((navigation) => {
+	if (!document.startViewTransition) return;
+
+	return new Promise<void>((resolve) => {
+		const transition = document.startViewTransition(async () => {
+			resolve();
+			await navigation.complete;
+		});
+
+		const cleanup = () => {
+			document.documentElement.removeAttribute('data-transition');
+		};
+
+		transition.finished.then(cleanup, cleanup);
+	});
+});
 
 $effect(() => {
 	auth.hydrate(data.loggedIn);
@@ -55,6 +72,11 @@ const slideHeaderIntoView = () => {
 		previousScrollY = currentScrollY;
 	}
 };
+
+const goBack = () => {
+	document.documentElement.dataset.transition = 'back';
+	window.history.back();
+}
 </script>
 
 <svelte:head><link rel="icon" href={favicon} /></svelte:head>
@@ -71,7 +93,7 @@ const slideHeaderIntoView = () => {
 			{#if page.url.pathname === '/'}
 				<button class="header-padding-giver py-6 px-4" bind:this={menuBtn} onclick={() => menuOpen = true}><Menu /></button>
 			{:else}
-				<button class="header-padding-giver py-6 px-4" onclick={() => window.history.back()}>
+				<button class="header-padding-giver py-6 px-4" onclick={goBack}>
 					<ArrowLeft />
 				</button>
 			{/if}
@@ -95,3 +117,74 @@ const slideHeaderIntoView = () => {
 {/if}
 
 <footer class="bottom-0 w-full bg-gray-200 text-center p-2"></footer>
+
+
+<style>
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes fade-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes slide-from-right {
+	from {
+		transform: translateX(30px);
+	}
+}
+
+@keyframes slide-to-left {
+	to {
+		transform: translateX(-30px);
+	}
+}
+
+:root::view-transition-old(root) {
+	animation:
+		90ms cubic-bezier(0.4, 0, 1, 1) both fade-out,
+		300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-to-left;
+}
+
+:root::view-transition-new(root) {
+	animation:
+		210ms cubic-bezier(0, 0, 0.2, 1) 90ms both fade-in,
+		300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-from-right;
+}
+
+
+
+
+@keyframes slide-to-right {
+    to {
+        transform: translateX(30px);
+    }
+}
+
+@keyframes slide-from-left {
+    from {
+        transform: translateX(-30px);
+    }
+}
+
+:root[data-transition="back"]::view-transition-old(root) {
+    animation:
+        90ms cubic-bezier(0.4, 0, 1, 1) both fade-out,
+        300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-to-right;
+}
+
+:root[data-transition="back"]::view-transition-new(root) {
+    animation:
+        210ms cubic-bezier(0, 0, 0.2, 1) 90ms both fade-in,
+        300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-from-left;
+}
+
+
+:global(.app-header) {
+	view-transition-name: header;
+}
+</style>
