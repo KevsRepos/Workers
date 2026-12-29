@@ -104,7 +104,10 @@ const rentalItems = ["Gläser", "Korngläser", "Weingläser", "Sektgläser", "Br
     </lower-container>
 </order-form>
 
-<style>
+<!-- lang="postcss" tells the Svelte language server to skip CSS linting for this block only,
+     so Tailwind's @reference/@apply don't trigger "unknown at rule" warnings. The compiler and
+     Vite treat the block exactly like plain CSS; Tailwind processes the directives at build time. -->
+<style lang="postcss">
 @reference "tailwindcss";
 
 @layer components {

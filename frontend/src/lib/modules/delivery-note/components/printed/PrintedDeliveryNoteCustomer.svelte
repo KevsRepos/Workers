@@ -105,12 +105,6 @@ let { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
         height: auto;
         margin-bottom: .8cm;
     }
-    .left-side {
-        /* width: 10.5cm; */
-    }
-    .right-side {
-        /* width: 5.5cm; */
-    }
     tbody {
         font-size: 0.8em;
     }
