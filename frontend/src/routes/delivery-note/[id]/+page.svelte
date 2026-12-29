@@ -6,7 +6,7 @@ import PrintedReturnNote from '$lib/modules/delivery-note/components/printed/Pri
 import PageHeadline from '$lib/components/layout/PageHeadline.svelte';
 import TopNavigation from '$lib/components/navigation/TopNavigation.svelte';
 import { updateDeliveryNoteStatus } from '$lib/modules/delivery-note/api';
-import { formatDate } from '$lib/functions/formatDate.js';
+import { formatDate, formatWeekdayLong, formatWeekdayShort } from '$lib/functions/formatDate.js';
 import { Printer, Pen, Navigation as  NavigationIcon, Mail, Phone, Truck, CalendarDays, UserGroup, PhoneOutgoing, Plus, PlusCircle, CirclePlus, Info, CircleAlert, ReceiptText } from '@lucide/svelte';
 import { Navigation } from '@skeletonlabs/skeleton-svelte';
 import { tick } from 'svelte';
@@ -136,6 +136,11 @@ const afterPrint = async () => {
 
         <div class="flex justify-between">
             <div class="flex flex-col gap-1 border-s border-surface-400-600 ps-2">
+                <div class="delivery-info flex items-center gap-2">
+                    <CalendarDays size="20"/>
+                    {formatWeekdayLong(data.deliveryNote.deliveryDate)}
+                </div>
+
                 {#if data.deliveryNote.customer.email}
                     <div class="flex items-center gap-2">
                         <Mail size="20"/>
@@ -187,7 +192,7 @@ const afterPrint = async () => {
                 {#if data.deliveryNote.pickupDate}
                     <div class="delivery-info flex items-center gap-2">
                         <CalendarDays size="20"/>
-                        <span>Zurück am: {formatDate(data.deliveryNote.pickupDate)}</span>
+                        <span>Zurück am: {formatWeekdayShort(data.deliveryNote.pickupDate)}, den {formatDate(data.deliveryNote.pickupDate)}</span>
                     </div>
                 {/if}
             </div>

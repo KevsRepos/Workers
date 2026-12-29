@@ -1,5 +1,5 @@
 <script lang="ts">
-import { formatDate } from "$lib/functions/formatDate";
+import { formatDate, formatWeekdayLong } from "$lib/functions/formatDate";
 import type { DeliveryNote } from "$lib/modules/delivery-note/model/DeliveryNote";
 import { productUnits } from "$lib/modules/product/model/Product";
 
@@ -19,12 +19,12 @@ let rentables = $derived(deliveryNote.deliveryNoteProducts.filter((item) => {
         <div class="font-bold">{deliveryNote.displayName}</div>
         <div>
             {#if deliveryNote.delivery}
-                Bringen {formatDate(deliveryNote.deliveryDate)}
+                Bringen {formatWeekdayLong(deliveryNote.deliveryDate)}, den {formatDate(deliveryNote.deliveryDate)}
             {:else}
-                Selbstabholer {formatDate(deliveryNote.deliveryDate)}
+                Selbstabholer {formatWeekdayLong(deliveryNote.deliveryDate)}, den {formatDate(deliveryNote.deliveryDate)}
             {/if}
             {#if deliveryNote.pickupDate}
-                -{formatDate(deliveryNote.pickupDate)}
+                - zurück am {formatWeekdayLong(deliveryNote.pickupDate)}, den {formatDate(deliveryNote.pickupDate)}
             {/if}
         </div>
     </div>

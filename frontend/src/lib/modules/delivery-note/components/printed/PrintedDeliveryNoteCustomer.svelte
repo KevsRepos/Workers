@@ -1,5 +1,5 @@
 <script lang="ts">
-import { formatDate } from "$lib/functions/formatDate";
+import { formatDate, formatWeekdayLong } from "$lib/functions/formatDate";
 import type { DeliveryNote } from "$lib/modules/delivery-note/model/DeliveryNote";
 import { company } from '$lib/config/company.js';
 import { productUnits } from "$lib/modules/product/model/Product";
@@ -46,9 +46,9 @@ let { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
 
     <div>
         {#if deliveryNote.delivery}
-            Zum liefern am {formatDate(deliveryNote.deliveryDate)}
+            Zum liefern am {formatWeekdayLong(deliveryNote.deliveryDate)}, den {formatDate(deliveryNote.deliveryDate)}
         {:else}
-            Zum abholen am {formatDate(deliveryNote.deliveryDate)}
+            Zum abholen am {formatWeekdayLong(deliveryNote.deliveryDate)}, den {formatDate(deliveryNote.deliveryDate)}
         {/if}
     </div>
 
