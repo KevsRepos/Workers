@@ -8,7 +8,10 @@ declare global {
 			token: string | null;
 		}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			// Current step of the delivery note form, kept in history so the native back button steps backwards
+			step?: number;
+		}
 		// interface Platform {}
 	}
 }

@@ -8,10 +8,20 @@ import { formatDate } from "$lib/functions/formatDate";
 import OrderDescriptions from "./steps/OrderDescriptions.svelte";
 import DeliveryDetails from "./steps/DeliveryDetails.svelte";
 import Summary from "./steps/Summary.svelte";
+import { pushState } from "$app/navigation";
+import { page } from "$app/state";
 
 let { deliveryNoteForm, saveDeliveryNote, removedProductIds = [] } = $props();
 
-let step = $state(0);
+// The step lives in the history state, so the native back button walks the steps backwards
+// and only leaves the page once the first step is reached.
+let step = $derived(page.state.step ?? 0);
+
+const goToStep = (nextStep: number) => {
+    if (nextStep === step) return;
+
+    pushState('', { step: nextStep });
+};
 
 let deliveryNoteIsValid = $derived(isDeliveryNoteSubmittable({
     customer: deliveryNoteForm.customer,
@@ -41,7 +51,7 @@ const setDeliveryNoteDate = (date: string) => {
 </script>
 
 <main class="px-4 flex flex-col h-full">
-    <Steps {step} onStepChange={(details) => (step = details.step)} orientation="vertical" count={steps.length} class="h-full flex-1 flex gap-8" linear={false} defaultStep={2}>
+    <Steps {step} onStepChange={(details) => goToStep(details.step)} orientation="vertical" count={steps.length} class="h-full flex-1 flex gap-8" linear={false} defaultStep={2}>
         <Steps.List class="hidden sm:flex h-fit w-fit">
             {#each steps as step, index}
                 <Steps.Item index={index}>
@@ -79,7 +89,7 @@ const setDeliveryNoteDate = (date: string) => {
             </Steps.Content>
 
             <Steps.Content index={4}>
-                <Summary deliveryNoteForm={deliveryNoteForm} bind:step {saveDeliveryNote} {deliveryNoteIsValid} {formatDate} />
+                <Summary deliveryNoteForm={deliveryNoteForm} bind:step={() => step, goToStep} {saveDeliveryNote} {deliveryNoteIsValid} {formatDate} />
             </Steps.Content>
 
             <div class="flex justify-between gap-2 w-full">
