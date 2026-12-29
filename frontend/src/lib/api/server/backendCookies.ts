@@ -2,6 +2,14 @@ import type { Cookies } from '@sveltejs/kit';
 import { dev } from '$app/environment';
 
 /**
+ * Removes the auth cookies (session is over).
+ */
+export const clearAuthCookies = (cookies: Cookies) => {
+    cookies.delete('jwt_token', { path: '/' });
+    cookies.delete('refresh_token', { path: '/' });
+};
+
+/**
  * Copies the auth cookies of a backend response (login / refresh) into the SvelteKit cookie jar.
  */
 export const applyBackendCookies = (response: Response, cookies: Cookies) => {

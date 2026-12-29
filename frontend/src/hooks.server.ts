@@ -1,6 +1,6 @@
 import type { Handle } from "@sveltejs/kit";
 import { PUBLIC_BACKEND_URL } from '$env/static/public';
-import { applyBackendCookies } from '$lib/api/server/backendCookies';
+import { applyBackendCookies, clearAuthCookies } from '$lib/api/server/backendCookies';
 
 const isTokenExpired = (token: string): boolean => {
     try {
@@ -31,8 +31,7 @@ export const handle: Handle = async ({ event, resolve }) => {
                 applyBackendCookies(res, cookies);
             } else if (res.status === 401) {
                 // Backend rejected the refresh token (unknown or expired) -> session is over
-                cookies.delete('jwt_token', { path: '/' });
-                cookies.delete('refresh_token', { path: '/' });
+                clearAuthCookies(cookies);
             }
         } catch (error) {
             // Backend not reachable: keep the cookies, the next action retries
