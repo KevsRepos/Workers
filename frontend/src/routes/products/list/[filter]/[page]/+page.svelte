@@ -1,5 +1,6 @@
 <script lang="ts">
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
+import Main from "$lib/components/layout/Main.svelte";
 import Pagination from "$lib/components/navigation/Pagination.svelte";
 import { Boxes, CirclePlus, Pen } from "@lucide/svelte";
 import { Navigation } from "@skeletonlabs/skeleton-svelte";
@@ -55,7 +56,7 @@ let items = $derived((data.products.data as Product[]).map((productData) => {
 
 <PageHeadline>Artikel</PageHeadline>
 
-<main class="">
+<Main width="full">
     <div class="px-4 pb-2 font-bold">{data.products.total} Artikel gesamt</div>
 
     <ItemList items={items}>
@@ -94,4 +95,4 @@ let items = $derived((data.products.data as Product[]).map((productData) => {
     <div class="mt-4 flex justify-center">
         <Pagination data={data.products} href={`/products/list/${filter}`} />
     </div>
-</main>
+</Main>

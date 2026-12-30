@@ -1,4 +1,8 @@
-<main class="lg:max-w-200 mx-auto flex flex-col gap-4">
+<script lang="ts">
+import Main from "$lib/components/layout/Main.svelte";
+</script>
+
+<Main class="flex flex-col gap-4">
     <a class="block p-2 border-b border-b-gray-400" href="/delivery-note/list/1">
         <div class="font-bold text-xl">Lieferscheine</div>
         <p>
@@ -11,4 +15,4 @@
             Verwalten von Zeiterfassungen, Erstellen neuer Zeiterfassungen, Bearbeiten bestehender Zeiterfassungen.
         </p>
     </a>
-</main>
+</Main>

@@ -1,6 +1,7 @@
 <script lang="ts">
 import ItemList from "$lib/components/layout/ItemList.svelte";
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
+import Main from "$lib/components/layout/Main.svelte";
 import TopNavigation from "$lib/components/navigation/TopNavigation.svelte";
 import type { OrderPreset } from "$lib/modules/order-preset/model/OrderPreset";
 import { StickyNotePlus } from "@lucide/svelte";
@@ -27,7 +28,7 @@ let items = $derived((data.orderPresets as OrderPreset[]).map((orderPreset: Orde
 
 <PageHeadline>Bestellvorlagen</PageHeadline>
 
-<main>
+<Main width="full">
     <div class="px-4 pb-2 font-bold">{data.orderPresets.length} Bestellvorlagen gesamt</div>
 
     {#if data.orderPresets.length === 0}
@@ -41,4 +42,4 @@ let items = $derived((data.orderPresets as OrderPreset[]).map((orderPreset: Orde
             {/snippet}
         </ItemList>
     {/if}
-</main>
+</Main>

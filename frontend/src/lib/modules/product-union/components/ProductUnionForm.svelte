@@ -5,6 +5,7 @@ import type { ProductUnionSaveErrors } from "$lib/modules/product-union/api";
 import { toaster } from "$lib/state/toaster";
 import { Combobox, Portal, type ComboboxRootProps, useListCollection } from "@skeletonlabs/skeleton-svelte";
 import { CircleX } from "@lucide/svelte";
+import Main from "$lib/components/layout/Main.svelte";
 
 interface SearchProduct {
     id: string;
@@ -95,7 +96,7 @@ const save = async () => {
 };
 </script>
 
-<main class="p-4 flex flex-col gap-4 md:max-w-200 mx-auto">
+<Main class="py-4 flex flex-col gap-4">
     <label class="label">
         <span class="label-text {errors.name ? 'text-error-700-300' : ''}">Name</span>
         <input class="input {errors.name ? 'border border-error-700-300' : ''}" type="text" bind:value={name} />
@@ -144,4 +145,4 @@ const save = async () => {
     <button class="btn preset-filled" onclick={save} disabled={saving || selectedProducts.length < 2}>
         {saving ? 'Speichert...' : 'Speichern'}
     </button>
-</main>
+</Main>

@@ -2,10 +2,12 @@
 import { navigating } from "$app/state";
 import type { Snippet } from "svelte";
 
-// "default" keeps a small distance to the page edge, "full" uses the whole width (e.g. lists on mobile).
+// "default" limits the width on large screens and keeps a small distance to the page edge.
+// "flex" keeps the width limit but drops the distance to the page edge, so the content adapts to the screen (e.g. lists on mobile).
+// "full" uses the whole screen width without any distance to the page edge.
 let { children, width = "default", class: className = "" }: {
     children?: Snippet;
-    width?: "default" | "full";
+    width?: "default" | "flex" | "full";
     class?: string;
 } = $props();
 
@@ -14,6 +16,6 @@ let { children, width = "default", class: className = "" }: {
 let loading = $derived(navigating.to !== null);
 </script>
 
-<main class="mx-auto lg:max-w-[70vw] {width === 'default' ? 'px-2' : ''} {loading ? 'animate-content-blink' : ''} {className}">
+<main class="mx-auto {width === 'full' ? '' : 'lg:max-w-[70vw]'} {width === 'default' ? 'px-2' : ''} {loading ? 'animate-content-blink' : ''} {className}">
     {@render children?.()}
 </main>

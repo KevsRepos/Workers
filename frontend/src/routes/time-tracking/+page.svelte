@@ -1,6 +1,7 @@
 <script lang="ts">
 import { invalidateAll } from "$app/navigation";
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
+import Main from "$lib/components/layout/Main.svelte";
 import Drawer from "$lib/components/overlays/Drawer.svelte";
 import TopNavigation from "$lib/components/navigation/TopNavigation.svelte";
 import { createCurrentTimeSheet, createTimeSheetEntry, updateTimeSheetEntry } from "$lib/modules/time-tracking/api";
@@ -138,7 +139,7 @@ const addNew = () => {
 
 <PageHeadline>Zeiterfassung</PageHeadline>
 
-<main class="lg:max-w-200 mx-auto">
+<Main width="flex">
     {#if !data.timeSheet?.entries?.[new Date().getDate() - 1]}
         <button class="btn preset-filled flex m-auto" onclick={addNew}>
             Für heute hinzufügen
@@ -327,4 +328,4 @@ const addNew = () => {
             {/if}
         </div>
     {/if}
-</main>
+</Main>

@@ -44,7 +44,7 @@ const onFilterChange = () => goto(`/delivery-note/list/${filter}`);
 
 <PageHeadline>Lieferscheine</PageHeadline>
 
-<Main width="full">
+<Main width="flex">
     <div class="flex flex-col">
         {#each deliveryNotes as deliveryNote}
             <a href="/delivery-note/{deliveryNote.id}" class="flex flex-col gap-4 p-2 w-full not-last:border-b">

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
+import Main from "$lib/components/layout/Main.svelte";
 import TopNavigation from "$lib/components/navigation/TopNavigation.svelte";
 import { CalendarClock } from "@lucide/svelte";
 import { Navigation } from "@skeletonlabs/skeleton-svelte";
@@ -36,7 +37,7 @@ $inspect(data);
 
 <PageHeadline>Zeiterfassung {data.year}</PageHeadline>
 
-<main class="lg:max-w-200 mx-auto">
+<Main width="flex">
     <div class="flex flex-col">
         {#each data.timeSheets as sheet}
             <a href="/time-tracking/list/{data.year}/{sheet.month}" class="flex justify-between items-center p-3 not-last:border-b">
@@ -46,4 +47,4 @@ $inspect(data);
             <div class="text-center text-sm text-surface-500 mt-4">Keine Einträge für {data.year}.</div>
         {/each}
     </div>
-</main>
+</Main>

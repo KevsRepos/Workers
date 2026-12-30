@@ -1,6 +1,7 @@
 <script lang="ts">
 import { invalidateAll } from '$app/navigation';
 import PageHeadline from '$lib/components/layout/PageHeadline.svelte';
+import Main from '$lib/components/layout/Main.svelte';
 import Drawer from '$lib/components/overlays/Drawer.svelte';
 import PrintedTimeSheet from '$lib/modules/time-tracking/components/printed/PrintedTimeSheet.svelte';
 import TopNavigation from '$lib/components/navigation/TopNavigation.svelte';
@@ -78,7 +79,7 @@ const editEntry = (entryId: string) => {
 
     <PageHeadline>Zeiterfassung {data.month.toString().padStart(2, '0')}/{data.year}</PageHeadline>
 
-    <main class="lg:max-w-200 mx-auto">
+    <Main width="flex">
         {#if !data.timeSheet}
             <p class="text-center mt-8">Kein Stundeneintrag für diesen Monat vorhanden.</p>
         {:else}
@@ -199,7 +200,7 @@ const editEntry = (entryId: string) => {
             {/each}
         </div>
         {/if}
-    </main>
+    </Main>
 </div>
 
 <div class="print-only">
