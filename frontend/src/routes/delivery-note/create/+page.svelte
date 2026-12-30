@@ -35,6 +35,11 @@ const restoreDraft = () => {
         getCustomerAddresses(deliveryNoteForm.customer.id)
         .then((json) => {
             customer.addresses = json;
+        }).catch(() => {
+            toaster.error({
+                title: 'Ein Fehler ist aufgetreten',
+                description: 'Die Adressen konnten nicht geladen werden.'
+            });
         });
     }
 

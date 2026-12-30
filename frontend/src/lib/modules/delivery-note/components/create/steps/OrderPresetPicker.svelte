@@ -40,6 +40,8 @@ const addPreset = (preset: Preset) => {
                         </button>
                     {/each}
                 </div>
+            {:catch}
+                Die Bestellvorlagen konnten nicht geladen werden. Bitte versuche es erneut.
             {/await}
         {/snippet}
     </Dialog>

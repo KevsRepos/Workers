@@ -6,6 +6,7 @@ import CreateCustomerFormular from "./CreateCustomerFormular.svelte";
 import Checkbox from "$lib/components/forms/Checkbox.svelte";
 import AddressFormular from "$lib/modules/customer/components/AddressFormular.svelte";
 import { Address } from "$lib/modules/customer/components/Address.svelte";
+import { toaster } from "$lib/state/toaster";
 import { Mail, MapPinHouse, Phone } from "@lucide/svelte";
 import { onMount } from "svelte";
 
@@ -61,11 +62,16 @@ const searchCustomer = async (event: Event) => {
             return;
         }
         
-        const json = await searchCustomers(query);
+        try {
+            const json = await searchCustomers(query);
 
-        searchItems = json.map((item: any) => {
-            return {id: item.id, name: item.customerName};
-        });
+            searchItems = json.map((item: any) => {
+                return {id: item.id, name: item.customerName};
+            });
+        } catch {
+            searchItems = [];
+            toaster.error({ title: 'Suche fehlgeschlagen' });
+        }
     }, 300);
 }
 

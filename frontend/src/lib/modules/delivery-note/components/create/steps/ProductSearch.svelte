@@ -3,6 +3,7 @@ import { browser } from "$app/env";
 import { addProductToDeliveryNote, updateDeliveryNoteProductQuantity } from "$lib/modules/delivery-note/actions";
 import { searchProducts } from "$lib/modules/product/api";
 import { highlightVolumePart } from "$lib/functions/volumeHighlighter";
+import { toaster } from "$lib/state/toaster";
 import { GripVertical, X } from "@lucide/svelte";
 import Checkbox from "$lib/components/forms/Checkbox.svelte";
 import SearchSelectionBox from "$lib/components/forms/SearchSelectionBox.svelte";
@@ -72,9 +73,12 @@ const searchProduct = async (event: Event) => {
             return;
         }
         
-        const json = await searchProducts(query);
-        
-        searchItems = json;
+        try {
+            searchItems = await searchProducts(query);
+        } catch {
+            searchItems = [];
+            toaster.error({ title: 'Suche fehlgeschlagen' });
+        }
     }, 300);
 }
 

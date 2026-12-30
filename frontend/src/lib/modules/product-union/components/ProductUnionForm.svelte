@@ -43,7 +43,12 @@ const onSearch: ComboboxRootProps['onInputValueChange'] = async (event) => {
             return;
         }
 
-        searchResults = await searchProducts(query) as SearchProduct[];
+        try {
+            searchResults = await searchProducts(query) as SearchProduct[];
+        } catch {
+            searchResults = [];
+            toaster.error({ title: 'Suche fehlgeschlagen' });
+        }
     }, 300);
 };
 

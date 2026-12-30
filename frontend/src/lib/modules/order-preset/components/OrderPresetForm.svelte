@@ -7,6 +7,7 @@ import Main from "$lib/components/layout/Main.svelte";
 import type { ErrorHandlers } from "$lib/api/handleResult";
 import { searchProducts } from "$lib/modules/product/api";
 import type { OrderPresetSaveErrors } from "$lib/modules/order-preset/api";
+import { toaster } from "$lib/state/toaster";
 import { GripVertical, X } from "@lucide/svelte";
 import { OrderPreset, type OrderPresetItem, type OrderPresetProduct } from "$lib/modules/order-preset/model/OrderPreset";
 import { dragHandle, dragHandleZone, overrideItemIdKeyNameBeforeInitialisingDndZones } from "svelte-dnd-action";
@@ -49,7 +50,12 @@ const onSearch = async (event: Event) => {
             return;
         }
         
-        items = await searchProducts(query) as OrderPresetProduct[];
+        try {
+            items = await searchProducts(query) as OrderPresetProduct[];
+        } catch {
+            items = [];
+            toaster.error({ title: 'Suche fehlgeschlagen' });
+        }
     }, 300);
 };
 
