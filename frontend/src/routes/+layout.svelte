@@ -2,9 +2,10 @@
 import './layout.css';
 import favicon from '$lib/assets/favicon.svg';
 import { ArrowLeft, Menu } from '@lucide/svelte';
-import { AppBar } from '@skeletonlabs/skeleton-svelte';
+import { AppBar, Toast } from '@skeletonlabs/skeleton-svelte';
 import { invalidateAll, onNavigate } from '$app/navigation';
 import { auth } from '$lib/state/auth.svelte';
+import { toaster } from '$lib/state/toaster';
 import PageHeadline from '$lib/components/layout/PageHeadline.svelte';
 import HamburgerMenu from '$lib/components/navigation/HamburgerMenu.svelte';
 import { page } from '$app/state';
@@ -118,6 +119,18 @@ const goBack = () => {
 
 <footer class="bottom-0 w-full bg-gray-200 text-center p-2"></footer>
 
+<!-- The app-wide toaster (`$lib/state/toaster`), styled by Skeleton via the toast type -->
+<Toast.Group {toaster}>
+	{#snippet children(toast)}
+		<Toast {toast}>
+			<Toast.Message>
+				<Toast.Title>{toast.title}</Toast.Title>
+				<Toast.Description>{toast.description}</Toast.Description>
+			</Toast.Message>
+			<Toast.CloseTrigger />
+		</Toast>
+	{/snippet}
+</Toast.Group>
 
 <style>
 @keyframes fade-in {

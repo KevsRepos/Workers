@@ -3,6 +3,7 @@ import type { DeliveryNote, DeliveryNoteProduct, ReturnUnion } from "$lib/module
 import { invalidate } from "$app/navigation";
 import { updateDeliveryNoteProductQuantities } from "$lib/modules/delivery-note/api";
 import { productUnits } from "$lib/modules/product/model/Product";
+import { toaster } from "$lib/state/toaster";
 import { Pen } from "@lucide/svelte";
 import { tick } from "svelte";
 
@@ -56,12 +57,54 @@ const jumpToNext = (event: KeyboardEvent) => {
     quantityInputs[parseInt((event.target as HTMLInputElement).dataset.index!) + 1]?.focus();
 }
 
+// Indexes of the quantity inputs the backend rejected, only marked by an error border
+let invalidQuantityIndexes = $state<number[]>([]);
+
 const saveQuantities = async () => {
-    await updateDeliveryNoteProductQuantities(deliveryNote.id, productQuantities);
+    invalidQuantityIndexes = [];
 
-    quantityEditMode = false;
+    await updateDeliveryNoteProductQuantities(deliveryNote.id, productQuantities).handleResult({
+        // Quantities may be empty, but not 0 or negative
+        DeliveryNoteProductQuantityNotPositive: () => {
+            invalidQuantityIndexes = productQuantities
+                .map((product, index) => (product.quantity !== null && product.quantity <= 0 ? index : -1))
+                .filter((index) => index !== -1);
 
-    invalidate('delivery-note:return-unions');
+            toaster.error({
+                title: 'Speichern nicht möglich',
+                description: 'Negative Zahlen sind nicht erlaubt, bitte prüfe die Eingaben.'
+            });
+        },
+        DeliveryNoteNotFound: () => toaster.error({
+            title: 'Lieferschein nicht gefunden',
+            description: 'Dieser Lieferschein existiert nicht mehr.'
+        }),
+        DeliveryNoteProductNotFound: () => toaster.error({
+            title: 'Artikel nicht gefunden',
+            description: 'Einer der Artikel existiert nicht mehr. Bitte lade die Seite neu.'
+        }),
+        DeliveryNoteProductIdBlank: () => toaster.error({
+            title: 'Artikel ungültig',
+            description: 'Einer der Artikel ist ungültig. Bitte lade die Seite neu.'
+        }),
+        InvalidDeliveryNoteProductIds: () => toaster.error({
+            title: 'Artikel ungültig',
+            description: 'Es ist ein Fehler aufgetreten. Bitte lade die Seite neu.'
+        }),
+        RequestValidationFailed: () => toaster.error({
+            title: 'Fehler',
+            description: 'Die Mengen konnten nicht gespeichert werden. Bitte überprüfe die Eingaben.'
+        }),
+    }, () => {
+        quantityEditMode = false;
+
+        invalidate('delivery-note:return-unions');
+
+        toaster.success({
+            title: 'Gespeichert',
+            description: 'Die neuen Mengenangaben wurden übernommen.'
+        });
+    });
 };
 
 const keypressHandler = (evt: KeyboardEvent) => {
@@ -139,7 +182,7 @@ const keypressHandler = (evt: KeyboardEvent) => {
                                 <span class="badge preset-tonal-warning">Keine Menge</span>
                             {/if}
                         {:else}
-                            <input bind:this={quantityInputs[index]} bind:value={productQuantities[index].quantity} min="1" data-index={index} type="number" class="input" placeholder="Menge" onkeydown={jumpToNext} />
+                            <input bind:this={quantityInputs[index]} bind:value={productQuantities[index].quantity} min="1" data-index={index} type="number" class="input {invalidQuantityIndexes.includes(index) ? 'border border-error-700-300' : ''}" placeholder="Menge" onkeydown={jumpToNext} />
                         {/if}
                     </td>
                     <td class="grow">{item.product.name}</td>

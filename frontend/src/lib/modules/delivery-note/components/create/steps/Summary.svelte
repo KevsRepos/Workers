@@ -1,14 +1,15 @@
 <script lang="ts">
 import { productUnits } from "$lib/modules/product/model/Product";
-import type { DeliveryNoteForm } from "$lib/modules/delivery-note/state/DeliveryNoteForm.svelte";
+import type { DeliveryNoteForm, DeliveryNoteFormErrors } from "$lib/modules/delivery-note/state/DeliveryNoteForm.svelte";
 import { Check, Pen, Plus, X } from "@lucide/svelte";
 
-let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsValid, formatDate }: {
+let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsValid, formatDate, errors = {} }: {
     deliveryNoteForm: DeliveryNoteForm;
     step: number;
     saveDeliveryNote: () => void;
     deliveryNoteIsValid: boolean;
     formatDate: (date: string) => string;
+    errors?: DeliveryNoteFormErrors;
 } = $props();
 </script>
 
@@ -46,6 +47,10 @@ let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsVali
         {/if}
     </div>
 </div>
+
+{#if errors.customer}
+    <p class="text-error-700-300 text-sm mt-1">{errors.customer}</p>
+{/if}
 
 {#if deliveryNoteForm.callBefore}
     <button onclick={() => step = 1} class="flex items-center gap-2 mt-4">
@@ -132,6 +137,14 @@ let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsVali
             </tbody>
         </table>
     </div>
+{/if}
+
+{#if errors.products}
+    <p class="text-error-700-300 text-sm mt-1">{errors.products}</p>
+{/if}
+
+{#if errors.form}
+    <p class="text-error-700-300 text-sm mt-4">{errors.form}</p>
 {/if}
 
 <button class="btn preset-filled-surface-950-50 w-full mt-4" disabled={!deliveryNoteIsValid} onclick={() => {saveDeliveryNote()}}>Speichern</button>

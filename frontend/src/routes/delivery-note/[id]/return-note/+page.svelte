@@ -3,8 +3,8 @@ import { goto } from "$app/navigation";
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
 import { createReturnNote } from "$lib/modules/delivery-note/api";
 import { ChevronRight } from "@lucide/svelte";
-import { createToaster, Toast } from "@skeletonlabs/skeleton-svelte";
 import type { ReturnUnion } from "$lib/modules/delivery-note/model/DeliveryNote";
+import { toaster } from "$lib/state/toaster";
 
 const { data } = $props();
 
@@ -34,8 +34,6 @@ $effect(() => {
     unionReturnDataInitialized = true;
 });
 
-let toaster = createToaster();
-
 const saveReturnNote = async () => {
     if ([...document.querySelectorAll<HTMLInputElement>('input[required]')].some((input) => input.value === '')) {
         toaster.warning({
@@ -56,17 +54,29 @@ const saveReturnNote = async () => {
             returnedFullBottles: unionReturnData[i].returnedFullBottles,
         }))
     };
-    
-    try {
-        await createReturnNote(deliveryNote.id, payload);
 
-        goto(`/delivery-note/${deliveryNote.id}`);
-    } catch(error: unknown) {
-        toaster.error({
+    // The blank / mismatch / does-not-belong cases are programming errors, the user can only reload
+    const reloadHint = () => toaster.error({
+        title: 'Fehler',
+        description: 'Die Rückschrift konnte nicht gespeichert werden. Bitte lade die Seite neu.'
+    });
+
+    await createReturnNote(deliveryNote.id, payload).handleResult({
+        DeliveryNoteNotFound: () => toaster.error({
+            title: 'Lieferschein nicht gefunden',
+            description: 'Dieser Lieferschein existiert nicht mehr.'
+        }),
+        DeliveryNoteIdMismatch: reloadHint,
+        DeliveryNoteProductDoesNotBelongToDeliveryNote: reloadHint,
+        InvalidDeliveryNoteProductIds: reloadHint,
+        ReturnNoteDeliveryNoteBlank: reloadHint,
+        ReturnNoteEntriesBlank: reloadHint,
+        ReturnNoteEntryProductsBlank: reloadHint,
+        RequestValidationFailed: () => toaster.error({
             title: 'Fehler',
-            description: error instanceof Error ? error.message : 'Unbekannter Fehler'
-        });
-    }
+            description: 'Bitte überprüfe die Eingaben.'
+        }),
+    }, () => goto(`/delivery-note/${deliveryNote.id}`));
 }
 </script>
 
@@ -154,18 +164,6 @@ const saveReturnNote = async () => {
     </div>
 
     <div class="mt-4 mx-2">
-        <Toast.Group {toaster}>
-            {#snippet children(toast)}
-            <Toast {toast}>
-                <Toast.Message>
-                    <Toast.Title>{toast.title}</Toast.Title>
-                    <Toast.Description>{toast.description}</Toast.Description>
-                </Toast.Message>
-                <Toast.CloseTrigger />
-            </Toast>
-            {/snippet}
-        </Toast.Group>
-
         <button onclick={saveReturnNote} type="button" class="btn preset-filled w-full mb-150">
             <span>Speichern</span>
             <ChevronRight />

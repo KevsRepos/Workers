@@ -11,7 +11,7 @@ import Summary from "./steps/Summary.svelte";
 import { pushState } from "$app/navigation";
 import { page } from "$app/state";
 
-let { deliveryNoteForm, saveDeliveryNote, removedProductIds = [] } = $props();
+let { deliveryNoteForm, saveDeliveryNote, removedProductIds = [], errors = {} } = $props();
 
 // The step lives in the history state, so the native back button walks the steps backwards
 // and only leaves the page once the first step is reached.
@@ -77,11 +77,11 @@ const setDeliveryNoteDate = (date: string) => {
             </Steps.Content>
 
             <Steps.Content index={1}>
-                <OrderDescriptions {deliveryNoteForm} />
+                <OrderDescriptions {deliveryNoteForm} {errors} />
             </Steps.Content>
 
             <Steps.Content index={2}>
-                <DeliveryDetails {deliveryNoteForm} {setDeliveryNoteDate} {parseDate} />
+                <DeliveryDetails {deliveryNoteForm} {setDeliveryNoteDate} {parseDate} {errors} />
             </Steps.Content>
 
             <Steps.Content index={3}>
@@ -89,7 +89,7 @@ const setDeliveryNoteDate = (date: string) => {
             </Steps.Content>
 
             <Steps.Content index={4}>
-                <Summary deliveryNoteForm={deliveryNoteForm} bind:step={() => step, goToStep} {saveDeliveryNote} {deliveryNoteIsValid} {formatDate} />
+                <Summary deliveryNoteForm={deliveryNoteForm} bind:step={() => step, goToStep} {saveDeliveryNote} {deliveryNoteIsValid} {formatDate} {errors} />
             </Steps.Content>
 
             <div class="flex justify-between gap-2 w-full">

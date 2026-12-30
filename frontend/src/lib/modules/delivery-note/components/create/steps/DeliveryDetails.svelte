@@ -1,7 +1,7 @@
 <script lang="ts">
 import DatePicker from "$lib/components/forms/DatePicker.svelte";
 
-let { deliveryNoteForm, setDeliveryNoteDate, parseDate } = $props();
+let { deliveryNoteForm, setDeliveryNoteDate, parseDate, errors = {} } = $props();
 </script>
 
 <div class="grid grid-cols-2 gap-4">
@@ -20,6 +20,10 @@ let { deliveryNoteForm, setDeliveryNoteDate, parseDate } = $props();
     () => deliveryNoteForm.deliveryDate.slice(0, 10),
     (v) => setDeliveryNoteDate(v)
 }></DatePicker>
+
+{#if errors.deliveryDate}
+    <p class="text-error-700-300 text-sm mt-1">{errors.deliveryDate}</p>
+{/if}
 
 {#if deliveryNoteForm.deliveryDate}
     {#key deliveryNoteForm.deliveryDate}

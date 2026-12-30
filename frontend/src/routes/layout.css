@@ -6,6 +6,33 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Toasts: neutral card with a colored bottom border per type instead of Skeleton's filled background */
+[data-scope='toast'][data-part='root'] {
+    border-bottom-width: 3px;
+
+    &[data-type='success'],
+    &[data-type='warning'],
+    &[data-type='error'] {
+        @apply preset-filled-surface-50-950;
+    }
+
+    &[data-type='info'] {
+        border-bottom-color: var(--color-primary-500);
+    }
+
+    &[data-type='success'] {
+        border-bottom-color: var(--color-success-500);
+    }
+
+    &[data-type='warning'] {
+        border-bottom-color: var(--color-warning-500);
+    }
+
+    &[data-type='error'] {
+        border-bottom-color: var(--color-error-500);
+    }
+}
+
 @font-face {
     font-family: 'Falcon-Poster-Bold';
     src: url('/Falcon-Poster-Bold.ttf') format('truetype');

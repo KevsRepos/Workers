@@ -1,5 +1,8 @@
 <script lang="ts">
+import type { ErrorHandlers } from "$lib/api/handleResult";
 import { searchProducts } from "$lib/modules/product/api";
+import type { ProductUnionSaveErrors } from "$lib/modules/product-union/api";
+import { toaster } from "$lib/state/toaster";
 import { Combobox, Portal, type ComboboxRootProps, useListCollection } from "@skeletonlabs/skeleton-svelte";
 import { CircleX } from "@lucide/svelte";
 
@@ -8,21 +11,18 @@ interface SearchProduct {
     name: string;
 }
 
-let { 
-    name = $bindable(), 
-    selectedProducts = $bindable(), 
-    onSave, 
-    saving = false, 
-    error = '', 
-    success = '' 
+let {
+    name = $bindable(),
+    selectedProducts = $bindable(),
+    onSave,
 }: {
     name: string;
     selectedProducts: { id: string; name: string }[];
-    onSave: () => void;
-    saving?: boolean;
-    error?: string;
-    success?: string;
+    onSave: () => { handleResult: (handlers: ErrorHandlers<ProductUnionSaveErrors>, onSuccess?: (data: any) => void) => Promise<unknown> };
 } = $props();
+
+let errors = $state<{ form?: string; name?: string }>({});
+let saving = $state(false);
 
 let searchResults = $state<SearchProduct[]>([]);
 let searchTimeout: ReturnType<typeof setTimeout>;
@@ -66,12 +66,38 @@ const onSelect: ComboboxRootProps['onSelect'] = (event) => {
 const removeProduct = (index: number) => {
     selectedProducts.splice(index, 1);
 };
+
+const save = async () => {
+    errors = {};
+    saving = true;
+
+    await onSave().handleResult({
+        ProductNotFound: () => toaster.error({
+            title: 'Artikel nicht gefunden',
+            description: 'Einer der gewählten Artikel existiert nicht mehr. Bitte entferne ihn und wähle ihn erneut aus.'
+        }),
+        ProductUnionNotFound: () => (errors.form = 'Diese Einheit existiert nicht mehr.'),
+        ProductUnionNameBlank: () => (errors.name = 'Bitte einen Namen eingeben.'),
+        ProductUnionNameTooShort: () => (errors.name = 'Der Name muss mindestens 3 Zeichen lang sein.'),
+        ProductUnionNameTooLong: () => (errors.name = 'Der Name darf höchstens 255 Zeichen lang sein.'),
+        ProductUnionProductsBlank: () => (errors.form = 'Bitte Artikel auswählen.'),
+        ProductUnionTooFewProducts: () => (errors.form = 'Bitte mindestens zwei Artikel auswählen.'),
+        ProductUnionContainsDuplicateProduct: () => (errors.form = 'Ein Artikel ist mehrfach enthalten.'),
+        RequestValidationFailed: () => (errors.form = 'Bitte überprüfe die Eingaben.'),
+    });
+
+    saving = false;
+};
 </script>
 
 <main class="p-4 flex flex-col gap-4 md:max-w-200 mx-auto">
     <label class="label">
-        <span class="label-text">Name</span>
-        <input class="input" type="text" bind:value={name} />
+        <span class="label-text {errors.name ? 'text-error-700-300' : ''}">Name</span>
+        <input class="input {errors.name ? 'border border-error-700-300' : ''}" type="text" bind:value={name} />
+
+        {#if errors.name}
+            <p class="text-error-700-300 text-sm mt-1">{errors.name}</p>
+        {/if}
     </label>
 
     <Combobox {collection} onSelect={onSelect} onInputValueChange={onSearch} placeholder="Artikel suchen" multiple>
@@ -106,14 +132,11 @@ const removeProduct = (index: number) => {
         {/each}
     </div>
 
-    {#if error}
-        <p class="text-red-500">{error}</p>
-    {/if}
-    {#if success}
-        <p class="text-green-500">{success}</p>
+    {#if errors.form}
+        <p class="text-error-700-300 text-sm">{errors.form}</p>
     {/if}
 
-    <button class="btn preset-filled" onclick={onSave} disabled={saving || selectedProducts.length < 2}>
+    <button class="btn preset-filled" onclick={save} disabled={saving || selectedProducts.length < 2}>
         {saving ? 'Speichert...' : 'Speichern'}
     </button>
 </main>
