@@ -51,7 +51,7 @@ const addAddressFormular = () => {
 const createCustomer = async () => {
     errors = {};
 
-    createCustomerRequest({
+    await createCustomerRequest({
         firstName: isCompany ? null : firstName || null,
         surname: isCompany ? null : surname || null,
         companyName: isCompany ? companyName || null : null,
@@ -74,7 +74,7 @@ const createCustomer = async () => {
         CompanyNameTooLong: () => { errors.companyName  = "Der Firmenname ist zu lang." },
         CompanyNameTooShort: () => { errors.companyName  = "Der Firmenname ist zu kurz." },
         CustomerEmailNotValid: () => { errors.email  = "Bitte gib eine gültige E-Mail-Adresse an." },
-        CustomerPersonOrCompanyInvalid: () => {},
+        CustomerPersonOrCompanyInvalid: () => { errors.form = "Vorname, Nachname oder Firmenname ist ungültig, bitte prüfen." },
         EmailTooLong: () => { errors.email  = "Die E-Mail-Adresse ist zu lang." },
         EmailTooShort: () => { errors.email  = "Die E-Mail-Adresse ist zu kurz." },
         FirstNameTooLong: () => { errors.firstName  = "Der Vorname ist zu lang." },

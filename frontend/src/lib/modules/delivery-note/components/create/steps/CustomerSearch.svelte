@@ -70,21 +70,24 @@ const searchCustomer = async (event: Event) => {
 }
 
 const selectCustomer = async (item: { id: string; name: string }) => {
-    const customer = await getCustomer(item.id).handleResult({
+    error = '';
+
+    // Success logic lives in `onSuccess`: on an error `handleResult` returns the handler's result, not a customer
+    await getCustomer(item.id).handleResult({
         CustomerNotFound: () => { error = 'Es ist ein unerwarteter Fehler aufgetreten, bitte lade die Seite neu.'}
+    }, (customer) => {
+        if(customer.defaultShippingAddress) {
+            selectedShippingAddress = customer.defaultShippingAddress.id;
+        }
+
+        if(customer.defaultBillingAddress) {
+            selectedBillingAddress = customer.defaultBillingAddress.id;
+        }
+
+        selectedCustomer = customer;
+
+        customerInput = '';
     });
-
-    if(customer.defaultShippingAddress) {
-        selectedShippingAddress = customer.defaultShippingAddress.id;
-    }
-
-    if(customer.defaultBillingAddress) {
-        selectedBillingAddress = customer.defaultBillingAddress.id;
-    }
-
-    selectedCustomer = customer;
-    
-    customerInput = '';
 }
 
 const addCustomer = async () => {
@@ -115,6 +118,9 @@ const saveAddress = async () => {
     if(!selectedCustomer || !newAddress) {
         return;
     }
+
+    errors = {};
+    error = '';
 
     await createCustomerAddress(selectedCustomer.id, {
         street: newAddress.street,
