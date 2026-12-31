@@ -1,7 +1,7 @@
 <script lang="ts">
-import { productUnits } from "$lib/modules/product/model/Product";
 import type { DeliveryNoteForm, DeliveryNoteFormErrors } from "$lib/modules/delivery-note/state/DeliveryNoteForm.svelte";
 import { Check, Pen, Plus, X } from "@lucide/svelte";
+import Button from "$lib/components/forms/Button.svelte";
 
 let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsValid, formatDate, errors = {} }: {
     deliveryNoteForm: DeliveryNoteForm;
@@ -147,4 +147,4 @@ let { deliveryNoteForm, step = $bindable(), saveDeliveryNote, deliveryNoteIsVali
     <p class="text-error-700-300 text-sm mt-4">{errors.form}</p>
 {/if}
 
-<button class="btn preset-filled-surface-950-50 w-full mt-4" disabled={!deliveryNoteIsValid} onclick={() => {saveDeliveryNote()}}>Speichern</button>
+<Button class="mt-4 w-full" onclick={saveDeliveryNote} disabled={!deliveryNoteIsValid}>Speichern</Button>

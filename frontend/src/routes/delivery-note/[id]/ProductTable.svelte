@@ -6,6 +6,7 @@ import { productUnits } from "$lib/modules/product/model/Product";
 import { toaster } from "$lib/state/toaster";
 import { Pen } from "@lucide/svelte";
 import { tick } from "svelte";
+import Button from "$lib/components/forms/Button.svelte";
 
 let { deliveryNote, returnUnions }: {
     deliveryNote: DeliveryNote;
@@ -14,6 +15,8 @@ let { deliveryNote, returnUnions }: {
 
 let productQuantities = $state<Array<{ id: string; quantity: number | null; productId: string }>>([]);
 let productQuantitiesInitialized = $state(false);
+
+let indicateLoading = $state(false);
 
 $effect(() => {
     if (productQuantitiesInitialized) {
@@ -61,6 +64,8 @@ const jumpToNext = (event: KeyboardEvent) => {
 let invalidQuantityIndexes = $state<number[]>([]);
 
 const saveQuantities = async () => {
+    indicateLoading = true;
+
     invalidQuantityIndexes = [];
 
     await updateDeliveryNoteProductQuantities(deliveryNote.id, productQuantities).handleResult({
@@ -97,6 +102,8 @@ const saveQuantities = async () => {
         }),
     }, () => {
         quantityEditMode = false;
+
+        indicateLoading = false;
 
         invalidate('delivery-note:return-unions');
 
@@ -193,5 +200,5 @@ const keypressHandler = (evt: KeyboardEvent) => {
 </table>
 
 {#if quantityEditMode}
-    <button class="mt-2 m-2 btn preset-filled-surface-950-50" onclick={() => saveQuantities()}>Mengen speichern</button>
+    <Button bind:busy={indicateLoading} class="mt-2 ms-2 lg:ms-0" onclick={saveQuantities}>Menge speichern</Button>
 {/if}
