@@ -4,7 +4,12 @@ import type { DeliveryNote } from "$lib/modules/delivery-note/model/DeliveryNote
 import { company } from '$lib/config/company.js';
 import { productUnits } from "$lib/modules/product/model/Product";
 
-let { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
+// `logoElement` lets the parent wait for the logo to be decoded before printing.
+let { deliveryNote, logoUrl, logoElement = $bindable() }: {
+    deliveryNote: DeliveryNote;
+    logoUrl: string;
+    logoElement?: HTMLImageElement;
+} = $props();
 </script>
 
 <div class="page">
@@ -20,7 +25,7 @@ let { deliveryNote }: { deliveryNote: DeliveryNote } = $props();
         </div>
 
         <div class="right-side flex flex-col items-end">
-            <img class="logo" src="/img/logo.png" alt="Logo" />
+            <img class="logo" src={logoUrl} alt="Logo" bind:this={logoElement} />
 
             <div class="text-sm text-right" style="margin-bottom: 0.5cm;">
                 {company.name || ''}<br />

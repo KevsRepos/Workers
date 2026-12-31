@@ -13,6 +13,7 @@ import { tick } from 'svelte';
 import ProductTable from './ProductTable.svelte';
 import InfoCard from '$lib/components/feedback/InfoCard.svelte';
 import Main from '$lib/components/layout/Main.svelte';
+import { toaster } from '$lib/state/toaster';
 
 let { data } = $props();
 
@@ -22,11 +23,37 @@ let printingInternalDeliveryNote = $state(false);
 
 let desiredPrint: "deliveryNote" | "returnNote" |  "internalDeliveryNote" | null = $state(null);
 
+let logoUrl = $state<string | null>(null);
+let logoElement = $state<HTMLImageElement>();
+
+// The logo is loaded as a blob first, and the rendered <img> is decoded before printing, so it is guaranteed to be
+// there when the print dialog opens. A plain <img src> may still be loading at that point on a slow connection.
+const loadLogo = async () => {
+    if (logoUrl) {
+        return;
+    }
+
+    const response = await fetch('/img/logo.png');
+    if (!response.ok) {
+        throw new Error(`Logo request failed with status ${response.status}`);
+    }
+
+    logoUrl = URL.createObjectURL(await response.blob());
+}
+
 const printDeliveryNote = async () => {
+    try {
+        await loadLogo();
+    } catch {}
+
     desiredPrint = 'deliveryNote';
     printingDeliveryNote = true;
 
     await tick();
+
+    try {
+        await logoElement!.decode();
+    } catch {}
 
     window.print();
 
@@ -221,8 +248,8 @@ const afterPrint = async () => {
 
         <ProductTable deliveryNote={data.deliveryNote} returnUnions={data.returnUnions} />
     </Main>
-{:else if printingDeliveryNote  && desiredPrint === 'deliveryNote'}
-    <PrintedDeliveryNoteCustomer deliveryNote={{
+{:else if printingDeliveryNote  && desiredPrint === 'deliveryNote' && logoUrl}
+    <PrintedDeliveryNoteCustomer logoUrl={logoUrl} bind:logoElement deliveryNote={{
         id: data.deliveryNote.id,
         displayName: `${data.deliveryNote.customer.displayName}`,
         delivery: data.deliveryNote.delivery,
