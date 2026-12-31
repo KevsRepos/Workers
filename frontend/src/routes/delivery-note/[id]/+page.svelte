@@ -12,6 +12,7 @@ import { Navigation } from '@skeletonlabs/skeleton-svelte';
 import { tick } from 'svelte';
 import ProductTable from './ProductTable.svelte';
 import InfoCard from '$lib/components/feedback/InfoCard.svelte';
+import Main from '$lib/components/layout/Main.svelte';
 
 let { data } = $props();
 
@@ -129,7 +130,7 @@ const afterPrint = async () => {
         </div>
     </div>
 
-    <main class="mx-auto lg:max-w-[70vw]">
+    <Main width="flex">
         {#if data.deliveryNote.status >= 4}
             <div class="badge preset-filled-success-500 mx-2 mb-2">Zurückgeschrieben</div>
         {/if}
@@ -219,7 +220,7 @@ const afterPrint = async () => {
         {/if}
 
         <ProductTable deliveryNote={data.deliveryNote} returnUnions={data.returnUnions} />
-    </main>
+    </Main>
 {:else if printingDeliveryNote  && desiredPrint === 'deliveryNote'}
     <PrintedDeliveryNoteCustomer deliveryNote={{
         id: data.deliveryNote.id,
