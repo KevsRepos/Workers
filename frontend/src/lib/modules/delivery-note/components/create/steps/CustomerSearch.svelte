@@ -9,6 +9,7 @@ import { Address } from "$lib/modules/customer/components/Address.svelte";
 import { toaster } from "$lib/state/toaster";
 import { Mail, MapPinHouse, Phone } from "@lucide/svelte";
 import { onMount } from "svelte";
+import ActionTile from "$lib/components/forms/ActionTile.svelte";
 
 let {
     selectedCustomer = $bindable(),
@@ -240,10 +241,7 @@ let addressCollection = $derived(useListCollection({
     {/if}
 
     {#if !newAddress}
-        <button class="flex items-center justify-center gap-2 mt-8 shadow-sm h-48 w-full  bg-surface-50-950 hover:shadow-md transition rounded text-xl" onclick={() => newAddress = new Address("", "", "", "", false, false)}>
-            <MapPinHouse />
-            Neue Adresse hinzufügen
-        </button>
+        <ActionTile text="Neue Adresse hinzufügen" icon={MapPinHouse} onclick={() => newAddress = new Address("", "", "", "", false, false)}/>
     {/if}
 
     {#if newAddress}
