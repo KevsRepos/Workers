@@ -21,3 +21,7 @@ export const productUnits = new Map([
     [3, 'Fl.'],
     [4, 'Pkt.'],
 ]);
+
+export interface SaveProductSuccessData {
+    id: string;
+}

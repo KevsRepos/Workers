@@ -4,3 +4,7 @@ export interface ProductUnion {
     createdAt: string;
     updatedAt: string | null;
 }
+
+export interface SaveProductUnionSuccessData {
+    id: string;
+}

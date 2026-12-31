@@ -11,3 +11,7 @@ interface PresetItem {
     id: string;
     product: Product;
 }
+
+interface SaveOrderPresetSuccessData {
+    id: string
+}

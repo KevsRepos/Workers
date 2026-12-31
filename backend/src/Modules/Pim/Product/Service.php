@@ -36,7 +36,7 @@ final class Service {
 
         $this->repo->save($product, true);
 
-        return new Success("ProductCreated");
+        return new Success("ProductCreated", ['id' => $product->id]);
     }
 
     /**

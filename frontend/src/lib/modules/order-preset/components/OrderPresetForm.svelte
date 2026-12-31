@@ -3,7 +3,6 @@ import { goto } from "$app/navigation";
 import Form from "$lib/components/forms/Form.svelte";
 import Input from "$lib/components/forms/Input.svelte";
 import SearchSelectionBox from "$lib/components/forms/SearchSelectionBox.svelte";
-import Main from "$lib/components/layout/Main.svelte";
 import type { ErrorHandlers } from "$lib/api/handleResult";
 import { searchProducts } from "$lib/modules/product/api";
 import type { OrderPresetSaveErrors } from "$lib/modules/order-preset/api";
@@ -11,13 +10,16 @@ import { toaster } from "$lib/state/toaster";
 import { GripVertical, X } from "@lucide/svelte";
 import { OrderPreset, type OrderPresetItem, type OrderPresetProduct } from "$lib/modules/order-preset/model/OrderPreset";
 import { dragHandle, dragHandleZone, overrideItemIdKeyNameBeforeInitialisingDndZones } from "svelte-dnd-action";
+import type { SaveOrderPresetSuccessData } from "../model/Preset";
 
 let {
     orderPreset,
-    onSubmit
+    onSubmit,
+    onSuccess
 }: {
     orderPreset: OrderPreset;
-    onSubmit: (orderPreset: OrderPreset) => { handleResult: (handlers: ErrorHandlers<OrderPresetSaveErrors>, onSuccess?: () => void) => Promise<unknown> };
+    onSubmit: (orderPreset: OrderPreset) => { handleResult: (handlers: ErrorHandlers<OrderPresetSaveErrors>, onSuccess?: (json: { data: SaveOrderPresetSuccessData }) => void) => Promise<unknown> };
+    onSuccess: (data: SaveOrderPresetSuccessData) => void;
 } = $props();
 
 overrideItemIdKeyNameBeforeInitialisingDndZones("id");
@@ -90,52 +92,50 @@ const handleSubmit = async () => {
         OrderPresetProductNotFound: () => (errors.form = "Eines der Produkte wurde nicht gefunden."),
         RequestValidationFailed: () => (errors.form = "Bitte alle Felder ausfüllen."),
         OrderPresetProductIdsTooFew: () => (errors.form = "Bitte mindestens zwei Artikel auswählen."),
-    }, () => goto("/delivery-note/order-preset"));
+    }, (json) => onSuccess(json.data));
 };
 </script>
 
-<Main>
-    <Form onSubmit={handleSubmit} formErrors={[errors.form]}>
-        <Input
-            label="Name"
-            placeholder="Name der Bestellvorlage"
-            bind:value={name}
-            error={errors.name}
-        />
+<Form onSubmit={handleSubmit} formErrors={[errors.form]}>
+    <Input
+        label="Name"
+        placeholder="Name der Bestellvorlage"
+        bind:value={name}
+        error={errors.name}
+    />
 
-        <SearchSelectionBox
-            inputElement={productSearch}
-            bind:input={productSearchValue}
-            searchItem={onSearch}
-            items={items}
-            onSelect={selectItem}
-            label="Artikel suchen"
-        >
-            {#snippet content(item, onSelect)}
-                <button type="button" onclick={() => onSelect(item)} class="w-full text-left p-2 hover:bg-gray-200 cursor-pointer">{item.name}</button>
-            {/snippet}
-        </SearchSelectionBox>
+    <SearchSelectionBox
+        inputElement={productSearch}
+        bind:input={productSearchValue}
+        searchItem={onSearch}
+        items={items}
+        onSelect={selectItem}
+        label="Artikel suchen"
+    >
+        {#snippet content(item, onSelect)}
+            <button type="button" onclick={() => onSelect(item)} class="w-full text-left p-2 hover:bg-gray-200 cursor-pointer">{item.name}</button>
+        {/snippet}
+    </SearchSelectionBox>
 
-        <div 
-            class="flex flex-col gap-2 divider-y overflow-y-auto"
-            use:dragHandleZone={{ items: selectedItems, flipDurationMs: 150, dropTargetStyle: {}, dropTargetClasses: ['outline', 'outline-dashed'] }}
-            onconsider={sortProducts}
-            onfinalize={sortProducts}
-        >
-            {#each selectedItems as product, index (product.id)}
-                <div class="flex row gap-2 justify-between items-center bg-surface-200-800 rounded">
-                    <div class="flex gap-2 items-center">
-                        <button class="p-4" onclick={() => removeItem(index)} type="button" aria-label="Artikel entfernen" title="Artikel entfernen">
-                            <X />
-                        </button>
-                        <div>{product.name}</div>
-                    </div>
-
-                    <div use:dragHandle class="p-4 touch-none" aria-label="Reihenfolge ändern">
-                        <GripVertical />
-                    </div>
+    <div 
+        class="flex flex-col gap-2 divider-y overflow-y-auto"
+        use:dragHandleZone={{ items: selectedItems, flipDurationMs: 150, dropTargetStyle: {}, dropTargetClasses: ['outline', 'outline-dashed'] }}
+        onconsider={sortProducts}
+        onfinalize={sortProducts}
+    >
+        {#each selectedItems as product, index (product.id)}
+            <div class="flex row gap-2 justify-between items-center bg-surface-200-800 rounded">
+                <div class="flex gap-2 items-center">
+                    <button class="p-4" onclick={() => removeItem(index)} type="button" aria-label="Artikel entfernen" title="Artikel entfernen">
+                        <X />
+                    </button>
+                    <div>{product.name}</div>
                 </div>
-            {/each}
-        </div>
-    </Form>
-</Main>
+
+                <div use:dragHandle class="p-4 touch-none" aria-label="Reihenfolge ändern">
+                    <GripVertical />
+                </div>
+            </div>
+        {/each}
+    </div>
+</Form>

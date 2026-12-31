@@ -1,5 +1,6 @@
 <script lang="ts">
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
+import Main from "$lib/components/layout/Main.svelte";
 import ProductUnionForm from "$lib/modules/product-union/components/ProductUnionForm.svelte";
 import { updateProductUnion } from "$lib/modules/product-union/api";
 import { toaster } from "$lib/state/toaster";
@@ -15,25 +16,24 @@ let selectedProducts = $state<{ id: string; name: string }[]>(
 
 // Not async and not awaited: the form needs the unsent request to call `handleResult` on it
 const handleSave = () => {
-    const request = updateProductUnion(data.productUnion.id, {
+    return updateProductUnion(data.productUnion.id, {
         name,
         productIds: selectedProducts.map(p => p.id)
     });
+}
 
-    return {
-        handleResult: (handlers: Parameters<typeof request.handleResult>[0]) => {
-            return request.handleResult(handlers, () => {
-                return toaster.success({ title: 'Gespeichert', description: 'Die Einheit wurde gespeichert.' });
-            });
-        }
-    };
+const onSuccess = () => {
+    toaster.success({ title: 'Änderungen gespeichert', description: 'Die Einheit wurde aktualisiert.' });
 }
 </script>
 
 <PageHeadline>Einheit bearbeiten</PageHeadline>
 
-<ProductUnionForm
-    bind:name
-    bind:selectedProducts
-    onSave={handleSave}
-/>
+<Main>
+    <ProductUnionForm
+        bind:name
+        bind:selectedProducts
+        onSave={handleSave}
+        {onSuccess}
+    />
+</Main>

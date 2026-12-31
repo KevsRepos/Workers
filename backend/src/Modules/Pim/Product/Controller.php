@@ -56,7 +56,7 @@ class Controller extends AbstractController
     {
         $result = $service->save($dto);
 
-        return new JsonResponse($result->getMessage(), 201);
+        return new JsonResponse($result->getResponse(), 201);
     }
 
     /**

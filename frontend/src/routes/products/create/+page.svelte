@@ -1,8 +1,12 @@
 <script lang="ts">
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
+import Main from "$lib/components/layout/Main.svelte";
+import { goto } from "$app/navigation";
 import ProductForm from "$lib/modules/product/components/ProductForm.svelte";
 import { createProduct } from "$lib/modules/product/api";
 import type { Deposit } from "$lib/modules/product/model/Deposit.d.ts";
+import type { SaveProductSuccessData } from "$lib/modules/product/model/Product";
+import { toaster } from "$lib/state/toaster";
 
 let { data }: { data: { deposits: Deposit[] } } = $props();
 
@@ -27,19 +31,31 @@ const handleSave = () => {
         unit: Number(productUnit)
     });
 }
+
+const onSuccess = (data: SaveProductSuccessData) => {
+    toaster.success({
+        title: 'Änderungen gespeichert',
+        description: 'Der Artikel wurde angelegt.'
+    });
+
+    goto(`/products/${data.id}`);
+}
 </script>
 
 <PageHeadline>Artikel erstellen</PageHeadline>
 
-<ProductForm
-    bind:name
-    bind:salesPrice
-    bind:sellable
-    bind:rentable
-    bind:hasCrate
-    bind:quantityInCrate
-    bind:depositId
-    bind:productUnit
-    deposits={data.deposits}
-    onSave={handleSave}
-/>
+<Main>
+    <ProductForm
+        bind:name
+        bind:salesPrice
+        bind:sellable
+        bind:rentable
+        bind:hasCrate
+        bind:quantityInCrate
+        bind:depositId
+        bind:productUnit
+        deposits={data.deposits}
+        onSave={handleSave}
+        {onSuccess}
+    />
+</Main>

@@ -1,5 +1,7 @@
 <script lang="ts">
 import PageHeadline from "$lib/components/layout/PageHeadline.svelte";
+import Main from "$lib/components/layout/Main.svelte";
+import { toaster } from "$lib/state/toaster";
 import ProductForm from "$lib/modules/product/components/ProductForm.svelte";
 import { updateProduct } from "$lib/modules/product/api";
 import type { Product } from "$lib/modules/product/model/Product";
@@ -28,21 +30,31 @@ const handleSave = () => {
         unit: Number(productUnit)
     });
 }
+
+const onSuccess = () => {
+    toaster.success({
+        title: 'Änderungen gespeichert',
+        description: 'Der Artikel wurde aktualisiert.'
+    });
+}
 </script>
 
 <PageHeadline>Artikel bearbeiten</PageHeadline>
 
-<ProductForm
-    bind:name
-    bind:salesPrice
-    bind:sellable
-    bind:rentable
-    bind:hasCrate
-    bind:quantityInCrate
-    bind:depositId
-    deposits={data.deposits}
-    bind:productUnit
-    onSave={handleSave}
-/>
+<Main>
+    <ProductForm
+        bind:name
+        bind:salesPrice
+        bind:sellable
+        bind:rentable
+        bind:hasCrate
+        bind:quantityInCrate
+        bind:depositId
+        deposits={data.deposits}
+        bind:productUnit
+        onSave={handleSave}
+        {onSuccess}
+    />
+</Main>
 
 

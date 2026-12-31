@@ -5,7 +5,9 @@ import type { ProductUnionSaveErrors } from "$lib/modules/product-union/api";
 import { toaster } from "$lib/state/toaster";
 import { Combobox, Portal, type ComboboxRootProps, useListCollection } from "@skeletonlabs/skeleton-svelte";
 import { CircleX } from "@lucide/svelte";
-import Main from "$lib/components/layout/Main.svelte";
+import Form from "$lib/components/forms/Form.svelte";
+import Input from "$lib/components/forms/Input.svelte";
+import type { SaveProductUnionSuccessData } from "$lib/modules/product/model/ProductUnion";
 
 interface SearchProduct {
     id: string;
@@ -16,14 +18,16 @@ let {
     name = $bindable(),
     selectedProducts = $bindable(),
     onSave,
+    onSuccess,
 }: {
     name: string;
     selectedProducts: { id: string; name: string }[];
-    onSave: () => { handleResult: (handlers: ErrorHandlers<ProductUnionSaveErrors>, onSuccess?: (data: any) => void) => Promise<unknown> };
+    onSave: () => { handleResult: (handlers: ErrorHandlers<ProductUnionSaveErrors>, onSuccess?: (json: { data?: SaveProductUnionSuccessData }) => void) => Promise<unknown> };
+    // Only creating returns data (the id of the new product union), updating does not
+    onSuccess: (data: SaveProductUnionSuccessData) => void;
 } = $props();
 
 let errors = $state<{ form?: string; name?: string }>({});
-let saving = $state(false);
 
 let searchResults = $state<SearchProduct[]>([]);
 let searchTimeout: ReturnType<typeof setTimeout>;
@@ -75,7 +79,6 @@ const removeProduct = (index: number) => {
 
 const save = async () => {
     errors = {};
-    saving = true;
 
     await onSave().handleResult({
         ProductNotFound: () => toaster.error({
@@ -90,21 +93,14 @@ const save = async () => {
         ProductUnionTooFewProducts: () => (errors.form = 'Bitte mindestens zwei Artikel auswählen.'),
         ProductUnionContainsDuplicateProduct: () => (errors.form = 'Ein Artikel ist mehrfach enthalten.'),
         RequestValidationFailed: () => (errors.form = 'Bitte überprüfe die Eingaben.'),
+    }, (json) => {
+        if(json?.data) onSuccess(json.data);
     });
-
-    saving = false;
 };
 </script>
 
-<Main class="py-4 flex flex-col gap-4">
-    <label class="label">
-        <span class="label-text {errors.name ? 'text-error-700-300' : ''}">Name</span>
-        <input class="input {errors.name ? 'border border-error-700-300' : ''}" type="text" bind:value={name} />
-
-        {#if errors.name}
-            <p class="text-error-700-300 text-sm mt-1">{errors.name}</p>
-        {/if}
-    </label>
+<Form onSubmit={save} formErrors={[errors.form]}>
+    <Input label="Name" bind:value={name} error={errors.name} />
 
     <Combobox {collection} onSelect={onSelect} onInputValueChange={onSearch} placeholder="Artikel suchen" multiple>
         <Combobox.Label>Artikel</Combobox.Label>
@@ -137,12 +133,4 @@ const save = async () => {
             </div>
         {/each}
     </div>
-
-    {#if errors.form}
-        <p class="text-error-700-300 text-sm">{errors.form}</p>
-    {/if}
-
-    <button class="btn preset-filled" onclick={save} disabled={saving || selectedProducts.length < 2}>
-        {saving ? 'Speichert...' : 'Speichern'}
-    </button>
-</Main>
+</Form>
