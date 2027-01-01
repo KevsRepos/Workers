@@ -1,4 +1,4 @@
-FROM php:8.4-fpm
+FROM php:8.6-fpm
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
   git \
