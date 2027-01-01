@@ -44,7 +44,7 @@ class Controller extends AbstractController
     {
         $timeSheet = $service->getCurrentTimeSheet();
 
-        return $this->json($timeSheet);
+        return $this->json($timeSheet ?: []);
     }
 
     #[Route('/time-sheets/{year}', methods: ['GET'], requirements: ['year' => '\d+'])]
