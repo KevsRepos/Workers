@@ -175,15 +175,15 @@
         ]
     },
     "symfony/scheduler": {
-        "version": "7.4",
+        "version": "8.2",
         "recipe": {
             "repo": "github.com/symfony/recipes",
             "branch": "main",
-            "version": "7.2",
-            "ref": "caea3c928ee9e1b21288fd76aef36f16ea355515"
+            "version": "8.2",
+            "ref": "b77083bd73a4da995d904c6dda1b290aa582c02f"
         },
         "files": [
-            "src/Schedule.php"
+            "config/packages/scheduler.yaml"
         ]
     },
     "symfony/security-bundle": {
